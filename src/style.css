@@ -1092,3 +1092,17 @@ body:has(.preview.expanded) {
     width: 140px;
   }
 }
+
+.site-nav-link, .about-page a, .site-footer a { color: var(--purple); text-underline-offset: 3px; }
+.site-nav-link { font-weight: 600; }
+.about-page { max-width: 720px; padding: 52px 0; }
+.about-page h2 { padding: 0; border: 0; margin: 30px 0 8px; font-size: 19px; }
+.about-page p, .site-footer p { color: var(--muted); line-height: 1.65; }
+.about-page .about-intro { font-size: 20px; margin-top: 12px; }
+.about-page > a { display: inline-block; margin-top: 24px; }
+.site-footer { margin-top: 40px; border-top: 1px solid var(--line); padding: 28px 0; background: var(--paper); }
+.site-footer > div { width: 91%; max-width: 1320px; margin: auto; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
+.site-footer b { font-size: 18px; }
+.site-footer address { display: flex; gap: 16px; flex-wrap: wrap; font-style: normal; }
+.site-footer p { margin: 4px 0; }
+@media (max-width: 600px) { nav { gap: 8px; } .site-footer address { flex-direction: column; } }

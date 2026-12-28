@@ -1,3 +1,4 @@
+import { About, SiteFooter } from "./About";
 import { generateLocal } from "./generate.js";
 import { htmlError } from "./html";
 import { cleanLiquid } from "./markers";
@@ -133,6 +134,20 @@ function CommandExamples({ label, disabled, onPick }) {
   );
 }
 function App() {
+  const [about, setAbout] = useState(() => location.hash === "#about");
+  useEffect(() => {
+    const navigate = () => {
+      setAbout(location.hash === "#about");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    document.title = about
+      ? "About LiquidForge"
+      : "LiquidForge · Shopify section generator";
+  }, [about]);
   const changeInput = useRef(null);
   const library = useImageLibrary();
   const [form, set] = useState(blank),
@@ -248,6 +263,9 @@ function App() {
               </i>
               LiquidForge
             </strong>
+            <a className="site-nav-link" href={about ? "#generator" : "#about"}>
+              {about ? "Generator" : "About"}
+            </a>
             <button onClick={() => help.current.showModal()}>
               <CircleHelp />
               How it works
@@ -296,7 +314,8 @@ function App() {
             before publishing.
           </p>
         </dialog>
-        <main>
+        {about && <About />}
+        <main hidden={about}>
           <section>
             <div>
               <h1>Section generator</h1>
@@ -580,6 +599,7 @@ function App() {
             </article>
           </div>
         </main>
+        <SiteFooter />
       </div>
     </Images.Provider>
   );
