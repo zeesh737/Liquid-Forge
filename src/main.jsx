@@ -214,6 +214,10 @@ function App() {
   const [toast, setToast] = useState("");
   const toastTimer = useRef(null);
   const openSettings = useRef(false);
+  const previousHtmlValid = useRef(false);
+  const [generateHintKey, setGenerateHintKey] = useState(0);
+  const generateButton = useRef(null);
+  const scrollNudgeFrame = useRef(0);
   const help = useRef();
   const lines = useRef();
   const outputPane = useRef();
@@ -232,10 +236,73 @@ function App() {
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  useEffect(() => {
+    const stopScrollNudge = () => {
+      if (scrollNudgeFrame.current) cancelAnimationFrame(scrollNudgeFrame.current);
+      scrollNudgeFrame.current = 0;
+    };
+    window.addEventListener("wheel", stopScrollNudge, { passive: true });
+    window.addEventListener("touchstart", stopScrollNudge, { passive: true });
+    window.addEventListener("pointerdown", stopScrollNudge, { passive: true });
+    return () => {
+      stopScrollNudge();
+      window.removeEventListener("wheel", stopScrollNudge);
+      window.removeEventListener("touchstart", stopScrollNudge);
+      window.removeEventListener("pointerdown", stopScrollNudge);
+    };
+  }, []);
+
+  function nudgeGenerateButtonIntoView() {
+    requestAnimationFrame(() => {
+      const button = generateButton.current;
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      const edgeSpace = 28;
+      const scrollBy = rect.bottom > window.innerHeight - edgeSpace
+        ? rect.bottom - (window.innerHeight - edgeSpace)
+        : rect.top < edgeSpace
+          ? rect.top - edgeSpace
+          : 0;
+      if (!scrollBy) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.scrollBy({ top: scrollBy, behavior: "auto" });
+        return;
+      }
+
+      if (scrollNudgeFrame.current) cancelAnimationFrame(scrollNudgeFrame.current);
+      const start = window.scrollY;
+      const distance = scrollBy;
+      const duration = Math.min(850, Math.max(480, Math.abs(distance) * 1.4));
+      const startedAt = performance.now();
+      const move = (now) => {
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const eased = progress < 0.5
+          ? 4 * progress ** 3
+          : 1 - ((-2 * progress + 2) ** 3) / 2;
+        window.scrollTo(0, start + distance * eased);
+        if (progress < 1) scrollNudgeFrame.current = requestAnimationFrame(move);
+        else scrollNudgeFrame.current = 0;
+      };
+      scrollNudgeFrame.current = requestAnimationFrame(move);
+    });
+  }
+
+  function updateField(k, value, inputType = "") {
+    set((current) => ({ ...current, [k]: value }));
+    if (k !== "html") return;
+
+    const valid = !!value.trim() && !htmlError(value);
+    if (valid && (!previousHtmlValid.current || inputType === "insertFromPaste")) {
+      setGenerateHintKey((current) => current + 1);
+      nudgeGenerateButtonIntoView();
+    }
+    previousHtmlValid.current = valid;
+  }
+
   const field = (k) => ({
     disabled: busy,
     value: form[k],
-    onChange: (e) => set({ ...form, [k]: e.target.value }),
+    onChange: (e) => updateField(k, e.target.value, e.nativeEvent?.inputType || ""),
   });
 
   const report = useMemo(
@@ -305,6 +372,11 @@ function App() {
     library.clear();
     setCleared({});
     attempt(false);
+    previousHtmlValid.current = !!data.html.trim() && !htmlError(data.html);
+    if (previousHtmlValid.current) {
+      setGenerateHintKey((current) => current + 1);
+      nudgeGenerateButtonIntoView();
+    }
     set(data);
     T("html");
     setView("liquid");
@@ -757,9 +829,11 @@ function App() {
                 </div>
 
                 <button
-                  className="generate"
+                  ref={generateButton}
+                  key={generateHintKey}
+                  className={"generate" + (form.html.trim() && !problem && !busy ? " generate-hint" : "")}
                   disabled={busy}
-                  onClick={() => run()}
+                  onClick={run}
                 >
                   {busy ? (
                     <>

@@ -2639,3 +2639,10 @@ header { position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:
 .page-transition-mark svg{width:28px;height:28px}.page-transition-bar{width:90px;height:3px;border-radius:9px;background:linear-gradient(90deg,transparent,var(--purple),transparent);animation:page-bar .65s ease-in-out infinite}
 @keyframes page-transition-in{from{opacity:0}to{opacity:1}}@keyframes page-mark-pulse{to{transform:scale(1.07)}}@keyframes page-bar{from{transform:translateX(-18px);opacity:.45}to{transform:translateX(18px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.page-transition,.page-transition-mark,.page-transition-bar{animation:none}}
+
+.app .generate-hint { animation: generate-attention 1.35s cubic-bezier(.45,0,.55,1) 2; }
+@keyframes generate-attention {
+  0%,100% { box-shadow:0 6px 18px rgba(100,62,232,.28),0 0 0 0 rgba(124,84,255,.38);transform:scale(1); }
+  50% { box-shadow:0 10px 26px rgba(100,62,232,.5),0 0 0 8px rgba(124,84,255,0);transform:scale(1.018); }
+}
+@media(prefers-reduced-motion:reduce){.app .generate-hint{animation:none;outline:2px solid var(--purple-ring);outline-offset:3px}}
