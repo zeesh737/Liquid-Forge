@@ -1,4 +1,3 @@
-import signature from "./zeeshan-mark.svg";
 import "./footer.css";
 import React, { useState } from "react";
 import {
@@ -136,18 +135,7 @@ export function SiteFooter() {
             </span>
             LiquidForge
           </a>
-          <a
-            className="footer-signature"
-            href="https://zeesh-portfolio.vercel.app/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <img src={signature} width="44" height="44" alt="" />
-            <span>
-              <small>Built by</small>Zeeshan Khan
-            </span>
-            <ArrowUpRight size={16} />
-          </a>
+          <span className="footer-credit">Built by Zeeshan Khan</span>
         </div>
         <address className="footer-actions">
           <div className="footer-row">
@@ -199,7 +187,6 @@ export function SiteFooter() {
           <div>
             <a href="#generator">Generator</a>
             <a href="#about">About LiquidForge</a>
-            <a href="https://github.com/zeesh737/Liquid-Forge">GitHub ↗</a>
           </div>
           <button
             onClick={() => {

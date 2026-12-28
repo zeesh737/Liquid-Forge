@@ -41,7 +41,6 @@
   gap: 8px;
 }
 .footer-wordmark,
-.footer-signature,
 .footer-row a,
 .footer-base,
 .footer-base > div {
@@ -67,10 +66,6 @@
 .footer-wordmark svg {
   width: 65%;
   height: 65%;
-}
-.footer-signature {
-  font-size: 16px;
-  font-weight: 600;
 }
 .forge-footer small {
   display: block;
@@ -147,8 +142,7 @@
   background: #a588ea22;
   transform: translateX(3px);
 }
-.footer-base a:hover,
-.footer-signature:hover span {
+.footer-base a:hover {
   text-decoration: underline;
 }
 @media (max-width: 1000px) {
@@ -172,11 +166,6 @@
     transition: none;
     transform: none !important;
   }
-}
-
-.footer-signature img {
-  width: 30px;
-  height: 30px;
 }
 @media (max-width: 1000px) {
   .footer-identity {
@@ -217,11 +206,6 @@
     padding: 4px;
     border: 0;
   }
-  .footer-signature {
-    font-size: 13px;
-    gap: 5px;
-  }
-  .footer-signature > svg {
-    display: none;
-  }
 }
+
+.footer-credit { font-size: 13px; color: #d4c8e7; }
