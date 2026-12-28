@@ -133,11 +133,15 @@ function CommandExamples({ label, disabled, onPick }) {
     </select>
   );
 }
+import Home from "./Home";
+
 function App() {
-  const [about, setAbout] = useState(() => location.hash === "#about");
+  const [route, setRoute] = useState(() => location.hash);
+  const about = route === "#about";
+  const generator = route === "#generator";
   useEffect(() => {
     const navigate = () => {
-      setAbout(location.hash === "#about");
+      setRoute(location.hash);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", navigate);
@@ -259,7 +263,7 @@ function App() {
           <nav>
             <a
               className="header-brand"
-              href="#generator"
+              href="#home"
               aria-label="LiquidForge home"
             >
               <strong>
@@ -271,14 +275,24 @@ function App() {
             </a>
             <a
               className="site-nav-link"
+              href="#generator"
+              aria-current={generator ? "page" : undefined}
+            >
+              Generator
+            </a>
+            <a
+              className="site-nav-link"
               href="#about"
               aria-current={about ? "page" : undefined}
             >
               About
             </a>
-            <button onClick={() => help.current.showModal()}>
+            <button
+              aria-label="How it works"
+              onClick={() => help.current.showModal()}
+            >
               <CircleHelp />
-              How it works
+              <span className="help-label">How it works</span>
             </button>
             <button
               className="theme"
@@ -324,8 +338,9 @@ function App() {
             before publishing.
           </p>
         </dialog>
+        {!about && !generator && <Home />}
         {about && <About />}
-        <main hidden={about}>
+        <main hidden={!generator}>
           <section>
             <div>
               <h1>Section generator</h1>

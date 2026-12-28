@@ -43,6 +43,10 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   await page.goto("http://127.0.0.1:4032");
+  await page.getByRole("button", { name: "Liquid", exact: true }).click();
+  await page.locator(".studio-code").waitFor();
+  await page.getByText("What happens to my code?", { exact: true }).click();
+  await page.getByRole("link", { name: "Open generator", exact: true }).click();
   const click = (text) => page.getByText(text, { exact: true }).click();
   await page.locator("article").first().waitFor();
   await page.evaluate(() => document.fonts.ready);

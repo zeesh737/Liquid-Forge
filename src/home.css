@@ -1,0 +1,228 @@
+.lf-home section {
+  display: block;
+  margin: 34px 0 0;
+}
+.lf-home section div {
+  margin-right: 0;
+}
+.lf-home h2 {
+  display: block;
+  padding: 0;
+  border: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  letter-spacing: -0.04em;
+}
+.lf-home .home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 5%;
+  padding: clamp(24px, 5vw, 72px);
+  border-radius: 24px;
+  color: #faf7ff;
+  background: #211832;
+}
+.home-hero:before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 78% 40%, #7351a9 0, transparent 46%),
+    radial-gradient(ellipse at 20% 90%, #46305d, transparent 48%);
+  animation: hero-light 4.5s ease-out both;
+  pointer-events: none;
+}
+@keyframes hero-light {
+  from {
+    transform: translateX(12%);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.home-hero h1 {
+  font-size: clamp(36px, 5vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.065em;
+}
+.home-hero em {
+  color: #d9b9ff;
+  font-style: normal;
+}
+.hero-copy p {
+  max-width: 43ch;
+  color: #e1d6ec;
+  margin: 18px 0 24px;
+  font-size: 16px;
+}
+.home-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  background: #f7edff;
+  color: #301b45;
+  padding: 12px 18px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.home-studio {
+  min-width: 0;
+  background: #221e30;
+  border: 1px solid #ffffff50;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px #10082266;
+  padding: 10px;
+  animation: studio-in 0.8s ease-out both;
+}
+@keyframes studio-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.studio-controls {
+  display: flex;
+  gap: 4px;
+  padding: 0 0 8px;
+}
+.studio-controls button {
+  color: #e1d6ec;
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: transparent;
+}
+.studio-controls button[aria-pressed="true"] {
+  background: #50425e;
+  color: white;
+}
+.studio-poster,
+.studio-code {
+  height: 210px;
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 8px;
+  padding: 22px;
+}
+.studio-poster {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #183c3d, #326058);
+  color: #f5efcb;
+}
+.studio-poster svg {
+  position: absolute;
+  right: -10%;
+  top: -6%;
+  width: 85%;
+  height: 120%;
+  stroke: #bdd8ac;
+  opacity: 0.23;
+  stroke-width: 0.7;
+}
+.studio-poster b {
+  font:
+    italic clamp(30px, 4vw, 54px) Georgia,
+    serif;
+}
+.studio-poster small {
+  letter-spacing: 0.19em;
+}
+.studio-poster > * {
+  position: relative;
+}
+.studio-code {
+  background: #15121d;
+  color: #d5baff;
+  overflow: auto;
+  line-height: 1.8;
+}
+.home-flow,
+.home-faq {
+  padding: 18px 0;
+}
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 22px;
+}
+.home-steps > div {
+  border-top: 2px solid var(--line);
+  padding: 18px 4px;
+}
+.home-steps svg {
+  color: var(--purple);
+  margin-bottom: 12px;
+}
+.lf-home .home-faq {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  align-items: start;
+  gap: 30px;
+}
+.home-faq a {
+  display: inline-block;
+  color: var(--purple);
+  margin-top: 14px;
+}
+.home-faq details {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.home-faq summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.home-faq p {
+  max-width: 64ch;
+}
+@media (max-width: 760px) {
+  .lf-home .home-hero,
+  .lf-home .home-faq,
+  .home-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .home-steps {
+    gap: 2px;
+  }
+  .studio-poster,
+  .studio-code {
+    height: 180px;
+  }
+  .lf-home .home-hero {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .app header nav {
+    height: auto;
+    min-height: 62px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 7px 0;
+  }
+  .app header .help-label {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero:before,
+  .home-studio {
+    animation: none;
+  }
+}

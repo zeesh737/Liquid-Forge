@@ -129,7 +129,7 @@ export function SiteFooter() {
     <footer className="forge-footer">
       <div className="footer-deck">
         <div className="footer-identity">
-          <a className="footer-wordmark" href="#generator">
+          <a className="footer-wordmark" href="#home">
             <span>
               <Layers aria-hidden="true" />
             </span>
