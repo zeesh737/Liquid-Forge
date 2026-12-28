@@ -155,7 +155,7 @@ export function SiteFooter() {
               <Mail />
               <span>
                 <small>Email</small>
-                {email}
+                <span className="contact-detail">{email}</span>
               </span>
             </a>
             <button
@@ -171,7 +171,8 @@ export function SiteFooter() {
             <a href="tel:8770526957">
               <Phone />
               <span>
-                <small>Phone</small>8770526957
+                <small>Phone</small>
+                <span className="contact-detail">8770526957</span>
               </span>
               <ArrowUpRight />
             </a>
@@ -184,7 +185,8 @@ export function SiteFooter() {
             >
               <BriefcaseBusiness />
               <span>
-                <small>Portfolio</small>Explore my work
+                <small className="portfolio-label">Portfolio</small>Explore my
+                work
               </span>
               <ArrowUpRight />
             </a>

@@ -1,7 +1,7 @@
 .forge-footer {
   width: 91%;
   max-width: 1320px;
-  margin: 48px auto 0;
+  margin: 24px auto 0;
   color: #f6f4ff;
   font-size: 14px;
 }
@@ -10,9 +10,9 @@
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 1fr minmax(285px, 0.85fr);
-  gap: 32px 8%;
-  padding: clamp(24px, 4vw, 56px);
+  grid-template-columns: auto 1fr;
+  gap: 16px 24px;
+  padding: clamp(12px, 2vw, 24px);
   border-radius: 24px;
   background:
     radial-gradient(ellipse at 8% 10%, #403067 0, transparent 58%), #181525;
@@ -38,7 +38,7 @@
   align-items: flex-start;
   justify-content: center;
   flex-direction: column;
-  gap: 28px;
+  gap: 8px;
 }
 .footer-wordmark,
 .footer-signature,
@@ -52,7 +52,7 @@
 .footer-wordmark {
   font-weight: 760;
   letter-spacing: -0.055em;
-  font-size: clamp(28px, 4vw, 52px);
+  font-size: 28px;
 }
 .footer-wordmark > span {
   display: grid;
@@ -82,7 +82,9 @@
 .footer-actions {
   position: relative;
   display: grid;
-  gap: 7px;
+  grid-template-columns: 1.65fr 1fr 1fr;
+  align-self: center;
+  gap: 6px;
   font-style: normal;
 }
 .footer-row {
@@ -130,7 +132,7 @@
   grid-column: 1/-1;
   justify-content: space-between;
   border-top: 1px solid #ffffff24;
-  padding-top: 20px;
+  padding-top: 10px;
   color: #e1d8ed;
 }
 .footer-base > div {
@@ -149,7 +151,7 @@
 .footer-signature:hover span {
   text-decoration: underline;
 }
-@media (max-width: 720px) {
+@media (max-width: 1000px) {
   .footer-deck {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -162,12 +164,64 @@
     gap: 12px;
   }
   .footer-wordmark {
-    font-size: 34px;
+    font-size: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .footer-row {
     transition: none;
     transform: none !important;
+  }
+}
+
+.footer-signature img {
+  width: 30px;
+  height: 30px;
+}
+@media (max-width: 1000px) {
+  .footer-identity {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-row a {
+    gap: 6px;
+  }
+}
+@media (max-width: 740px) {
+  .footer-actions {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1.35fr);
+  }
+  .footer-row {
+    padding-right: 0;
+  }
+  .footer-row a {
+    padding: 8px 3px;
+    min-height: 44px;
+    justify-content: center;
+    text-align: center;
+    font-size: 13px;
+  }
+  .footer-row a > svg,
+  .footer-row .contact-detail,
+  .footer-row .portfolio-label {
+    display: none;
+  }
+  .footer-row small {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .footer-copy {
+    padding: 4px;
+    border: 0;
+  }
+  .footer-signature {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .footer-signature > svg {
+    display: none;
   }
 }
