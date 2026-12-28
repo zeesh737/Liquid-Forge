@@ -1106,3 +1106,15 @@ body:has(.preview.expanded) {
 .site-footer address { display: flex; gap: 16px; flex-wrap: wrap; font-style: normal; }
 .site-footer p { margin: 4px 0; }
 @media (max-width: 600px) { nav { gap: 8px; } .site-footer address { flex-direction: column; } }
+
+.about-demo { display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;gap:24px;margin:30px 0 }
+.about-demo h2 { margin:0 }.about-demo fieldset {border:0;padding:0;margin:16px 0}.about-demo legend,.about-demo label {font-weight:600;margin-bottom:6px}
+.about-demo fieldset button {display:inline-flex;gap:5px;border:1px solid var(--line);border-radius:8px;margin-right:6px;padding:7px}
+.about-demo button[aria-pressed=true] {color:var(--purple);border-color:currentColor}.about-demo button svg,.site-footer svg {width:16px;height:16px}
+.demo-stage {display:grid;align-items:center;padding:22px;background:linear-gradient(140deg,#5138ab,#9965e9);border-radius:12px}
+.demo-card {background:var(--paper);padding:20px;transition:border-radius .15s}.demo-card small {font-weight:700;letter-spacing:.08em;color:var(--purple)}.demo-card h3 {margin:12px 0 4px}
+.about-guide {border-bottom:1px solid var(--line);padding:16px 0}.about-guide summary {cursor:pointer;font-size:17px;font-weight:650}.about-guide[open] summary {color:var(--purple)}.about-guide p {margin:12px 0}
+.site-footer address a {display:inline-flex;align-items:center;gap:9px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;transition:transform .18s,border-color .18s}
+.site-footer address a:is(:hover,:focus-visible) {transform:translateY(-3px);border-color:var(--purple)}
+@media(max-width:600px){.about-demo{grid-template-columns:1fr}.site-footer address{width:100%}}
+@media(prefers-reduced-motion:reduce){.site-footer address a,.demo-card{transition:none}}
