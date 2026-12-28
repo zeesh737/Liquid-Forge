@@ -1,5 +1,11 @@
+import signature from "./zeeshan-mark.svg";
+import "./footer.css";
 import React, { useState } from "react";
 import {
+  Layers,
+  Copy,
+  Check,
+  ArrowUp,
   Phone,
   Mail,
   BriefcaseBusiness,
@@ -109,32 +115,106 @@ export function About() {
   );
 }
 
+const email = "Zeeshankhan737@gmail.com";
 export function SiteFooter() {
+  const [message, setMessage] = useState("");
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      setMessage("Email copied");
+    } catch {
+      setMessage("Select the address to copy it.");
+    }
+  }
   return (
-    <footer className="site-footer">
-      <div>
-        <div>
-          <b>LiquidForge</b>
-          <p>Built by Zeeshan Khan</p>
-          <a href="#about">About LiquidForge</a>
-        </div>
-        <address>
-          <a href="tel:8770526957">
-            <Phone />
-            8770526957
-          </a>
-          <a href="mailto:Zeeshankhan737@gmail.com">
-            <Mail />
-            Zeeshankhan737@gmail.com
+    <footer className="forge-footer">
+      <div className="footer-deck">
+        <div className="footer-identity">
+          <a className="footer-wordmark" href="#generator">
+            <span>
+              <Layers aria-hidden="true" />
+            </span>
+            LiquidForge
           </a>
           <a
+            className="footer-signature"
             href="https://zeesh-portfolio.vercel.app/"
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noreferrer"
           >
-            <BriefcaseBusiness /> Portfolio <ArrowUpRight />
+            <img src={signature} width="44" height="44" alt="" />
+            <span>
+              <small>Built by</small>Zeeshan Khan
+            </span>
+            <ArrowUpRight size={16} />
           </a>
+        </div>
+        <address className="footer-actions">
+          <div className="footer-row">
+            <a href={"mailto:" + email}>
+              <Mail />
+              <span>
+                <small>Email</small>
+                {email}
+              </span>
+            </a>
+            <button
+              className="footer-copy"
+              aria-label="Copy email address"
+              title="Copy email address"
+              onClick={copyEmail}
+            >
+              {message === "Email copied" ? <Check /> : <Copy />}
+            </button>
+          </div>
+          <div className="footer-row">
+            <a href="tel:8770526957">
+              <Phone />
+              <span>
+                <small>Phone</small>8770526957
+              </span>
+              <ArrowUpRight />
+            </a>
+          </div>
+          <div className="footer-row">
+            <a
+              href="https://zeesh-portfolio.vercel.app/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <BriefcaseBusiness />
+              <span>
+                <small>Portfolio</small>Explore my work
+              </span>
+              <ArrowUpRight />
+            </a>
+          </div>
+          <span role="status" className="footer-feedback">
+            {message}
+          </span>
         </address>
+        <div className="footer-base">
+          <div>
+            <a href="#generator">Generator</a>
+            <a href="#about">About LiquidForge</a>
+            <a href="https://github.com/zeesh737/Liquid-Forge">GitHub ↗</a>
+          </div>
+          <button
+            onClick={() => {
+              document
+                .querySelector("header .site-nav-link")
+                ?.focus({ preventScroll: true });
+              window.scrollTo({
+                top: 0,
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }}
+          >
+            Back to top <ArrowUp size={16} />
+          </button>
+        </div>
       </div>
     </footer>
   );
