@@ -1,0 +1,12 @@
+[Unit]
+Description=LiquidForge Shopify section generator
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ZEESH/ONE-TAB/Shopify Schema Generator
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
