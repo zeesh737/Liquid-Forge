@@ -553,7 +553,7 @@ function App() {
                     busy={busy}
                   />
                 ) : code ? (
-                  <pre ref={output}>
+                  <pre className="generated-code" ref={output}>
                     <code
                       dangerouslySetInnerHTML={{
                         __html: Prism.highlight(

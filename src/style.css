@@ -261,7 +261,7 @@ b {
 }
 .source > div,
 .source textarea,
-pre {
+.generated-code {
   font:
     13px/23px "IBM Plex Mono",
     monospace;
@@ -366,7 +366,7 @@ h3 {
   color: #a3a6bc;
   font-size: 13px;
 }
-pre {
+.generated-code {
   flex: 1;
   height: 0;
   min-height: 0;
@@ -377,7 +377,7 @@ pre {
   white-space: pre;
   color: #e0ddef;
 }
-pre code {
+.generated-code code {
   display: block;
   padding: 16px 0;
 }
