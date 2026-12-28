@@ -11,6 +11,7 @@ import {
   Undo2,
   Check,
   Download,
+  Search,
 } from "lucide-react";
 
 function Field({ setting: s, value, onChange, draft, changeDraft }) {
@@ -162,6 +163,7 @@ export default function Settings({
 }) {
   const [textRole, setTextRole] = useState("heading");
   const [drafts, setDrafts] = useState({});
+  const [filter, setFilter] = useState("");
   const invalid = Object.values(drafts).some(Boolean);
   useEffect(() => setDrafts({}), [selection]);
   const blocksTab = selection !== null;
@@ -177,6 +179,9 @@ export default function Settings({
   const types = (data.blocks || []).filter(
     (t) => t.name && t.type && !t.type.startsWith("@"),
   );
+  const showFilter = !blocksTab && (data.settings?.length || 0) > 8;
+  const query = blocksTab ? "" : filter.trim().toLowerCase();
+
   function commit() {
     save(data);
   }
@@ -193,9 +198,15 @@ export default function Settings({
       /^(Heading|Description|Link) typography · (Desktop|Mobile)$/.test(
         s.content,
       );
+    const matchesFilter = (s) => {
+      if (!query) return true;
+      if (s.type === "header" || s.type === "paragraph") return false;
+      const hay = `${s.label || ""} ${s.id || ""} ${s.info || ""}`.toLowerCase();
+      return hay.includes(query);
+    };
     return (
       <>
-        {!!roles.length && (
+        {!!roles.length && !query && (
           <details className="typography">
             <summary>Typography</summary>
             <div className="type-tabs">
@@ -225,7 +236,9 @@ export default function Settings({
             <small>Clear values to restore the source style.</small>
           </details>
         )}
-        {settings.map((s, i) => (isTypography(s) ? null : renderField(s, i)))}
+        {settings.map((s, i) =>
+          isTypography(s) || !matchesFilter(s) ? null : renderField(s, i),
+        )}
       </>
     );
     function renderField(s, i) {
@@ -256,7 +269,8 @@ export default function Settings({
       const device = s.id?.match(
         /^image(?:_\d+)?_(desktop|mobile)_(?:width|height|align|radius)$/,
       )?.[1];
-      if (device && device !== (mobile ? "mobile" : "desktop")) return null;
+      if (!query && device && device !== (mobile ? "mobile" : "desktop"))
+        return null;
       return (
         <Field
           key={s.id || i}
@@ -325,6 +339,7 @@ export default function Settings({
         <strong>{data.name}</strong>
         <button
           title="Undo last edit"
+          aria-label="Undo last edit"
           disabled={!history.length && !invalid}
           onClick={() => {
             if (invalid) {
@@ -336,7 +351,7 @@ export default function Settings({
             select(null);
           }}
         >
-          <Undo2 />
+          <Undo2 size={15} />
         </button>
       </div>
       <div className="lf-switch">
@@ -350,6 +365,18 @@ export default function Settings({
           Blocks ({blocks.length})
         </button>
       </div>
+      {showFilter && (
+        <div className="lf-settings-filter">
+          <Search aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Filter settings"
+            placeholder="Filter settings (padding, color…)"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </div>
+      )}
       <div className="lf-scroll" key={String(blocksTab)}>
         {!blocksTab ? (
           fields(data, preset)
@@ -378,37 +405,41 @@ export default function Settings({
                   </button>
                   {selection === i && (
                     <>
-                      <div className="lf-row">
+                      <div className="lf-row lf-block-actions">
                         <button
                           title="Move up"
+                          aria-label="Move up"
                           disabled={!pos}
                           onClick={() => move(i, positions[pos - 1])}
                         >
-                          <ArrowUp />
+                          <ArrowUp size={14} />
                         </button>
                         <button
                           title="Move down"
+                          aria-label="Move down"
                           disabled={pos === positions.length - 1}
                           onClick={() => move(i, positions[pos + 1])}
                         >
-                          <ArrowDown />
+                          <ArrowDown size={14} />
                         </button>
                         <button
                           title="Duplicate block"
+                          aria-label="Duplicate block"
                           disabled={!canAdd(t)}
                           onClick={() => add(t, i + 1, b)}
                         >
-                          <Copy />
+                          <Copy size={14} />
                         </button>
                         <button
                           title="Remove block"
+                          aria-label="Remove block"
                           onClick={() => {
                             blocks.splice(i, 1);
                             select(-1);
                             commit();
                           }}
                         >
-                          <Trash2 />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                       {fields(t, b)}
@@ -437,7 +468,7 @@ export default function Settings({
                   )
                 }
               >
-                <Plus />
+                <Plus size={15} />
                 Add {t.name}
               </button>
             ))}
@@ -452,7 +483,7 @@ export default function Settings({
         </small>
         <div className="lf-row">
           <button disabled={invalid} onClick={done}>
-            <Check />
+            <Check size={15} />
             Done
           </button>
           <button
@@ -460,7 +491,7 @@ export default function Settings({
             disabled={invalid || !!errors.length}
             onClick={download}
           >
-            <Download />
+            <Download size={15} />
             Download
           </button>
         </div>

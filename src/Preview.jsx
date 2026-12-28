@@ -82,6 +82,7 @@ export default function Preview({
     [bounds, setBounds] = useState({ width: 0, height: 0 });
   const panel = useRef(),
     stage = useRef();
+
   // The iframe allows DOM access by the editor, but never runs pasted scripts.
   useEffect(() => {
     if (!documentNode || !valid || !schema || busy) return;
@@ -134,6 +135,7 @@ export default function Preview({
       documentNode.removeEventListener("keydown", pick, true);
     };
   }, [documentNode, valid, schema, busy]);
+
   useEffect(() => {
     if (!documentNode) return;
     const active =
@@ -163,8 +165,11 @@ export default function Preview({
     reveal();
     return () => observer.disconnect();
   }, [documentNode, selection, editing, mobile, expanded]);
+
   const width = mobile ? 390 : 1280;
   const scale = Math.min(1, bounds.width / width);
+  const zoomPct = Math.round(scale * 100);
+
   useEffect(() => {
     if (!documentNode || !valid || !schema || busy || !scale) return;
     const data = JSON.parse(schema);
@@ -177,6 +182,7 @@ export default function Preview({
       setExpanded(true);
     });
   }, [documentNode, scale, code, schema, busy, valid]);
+
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
       setBounds(entry.contentRect),
@@ -184,6 +190,7 @@ export default function Preview({
     observer.observe(stage.current);
     return () => observer.disconnect();
   }, []);
+
   useEffect(() => {
     if (!expanded) return;
     const escape = (e) => {
@@ -192,6 +199,7 @@ export default function Preview({
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [expanded]);
+
   useEffect(() => {
     if (busy || !schema) {
       setHistory([]);
@@ -232,18 +240,23 @@ export default function Preview({
       stop?.();
     };
   }, [code, schema, busy, files]);
+
   return (
     <div ref={panel} className={"preview" + (expanded ? " expanded" : "")}>
       <div className="preview-tools">
-        <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
-          <Monitor />
-          Desktop
-        </button>
-        <button aria-pressed={mobile} onClick={() => setMobile(true)}>
-          <Smartphone />
-          Mobile
-        </button>
-        <small>{width}px</small>
+        <div className="device-switch">
+          <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
+            <Monitor size={14} />
+            Desktop
+          </button>
+          <button aria-pressed={mobile} onClick={() => setMobile(true)}>
+            <Smartphone size={14} />
+            Mobile
+          </button>
+        </div>
+        <small className="preview-dims">
+          {width}px{zoomPct > 0 && zoomPct < 100 ? ` · ${zoomPct}%` : ""}
+        </small>
         <button
           className="lf-toggle"
           title="Settings"
@@ -255,14 +268,16 @@ export default function Preview({
             setExpanded(true);
           }}
         >
-          <SlidersHorizontal />
+          <SlidersHorizontal size={15} />
           <span>{editing ? "Hide settings" : "Settings"}</span>
         </button>
         <button
+          className="expand-btn"
           title={expanded ? "Collapse preview" : "Expand preview"}
+          aria-label={expanded ? "Collapse preview" : "Expand preview"}
           onClick={() => (expanded ? close() : setExpanded(true))}
         >
-          {expanded ? <Minimize2 /> : <Maximize2 />}
+          {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
         </button>
       </div>
       <div className="lf-workspace">
@@ -286,6 +301,7 @@ export default function Preview({
           {result.doc && scale > 0 ? (
             <iframe
               ref={frame}
+              data-device={mobile ? "mobile" : "desktop"}
               onLoad={() => setDocumentNode(frame.current?.contentDocument)}
               sandbox="allow-same-origin"
               referrerPolicy="no-referrer"
@@ -293,7 +309,7 @@ export default function Preview({
               srcDoc={result.doc}
               style={{
                 width,
-                height: Math.floor(bounds.height / scale),
+                height: Math.max(120, Math.floor(bounds.height / scale)),
                 transform: "translateX(-50%) scale(" + scale + ")",
               }}
             />

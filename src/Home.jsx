@@ -1,30 +1,71 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+import Prism from "prismjs";
+import "prismjs/components/prism-markup";
+import "prismjs/components/prism-markup-templating";
+import "prismjs/components/prism-liquid";
 import {
   ArrowRight,
+  ArrowLeft,
   CodeXml,
   SlidersHorizontal,
   Download,
   Plus,
+  Monitor,
+  Smartphone,
+  ShieldCheck,
+  GripVertical,
+  Sparkles,
+  Layers,
 } from "lucide-react";
 import "./home.css";
+
+const highlights = [
+  [
+    ShieldCheck,
+    "100% browser-local",
+    "Runs in a Web Worker with no account, backend, or API key.",
+  ],
+  [
+    Layers,
+    "Smart OS 2.0 blocks",
+    "Repeated elements automatically become editable section blocks.",
+  ],
+  [
+    GripVertical,
+    "Visual drag & drop",
+    "Click any block in Preview or drag its handle to reorder live.",
+  ],
+  [
+    Sparkles,
+    "Instant schema checks",
+    "Validates IDs, links, ranges, and presets before you download.",
+  ],
+];
 
 const steps = [
   [
     CodeXml,
     "Bring your markup",
+    "section.html",
+    "markup",
     "Paste section HTML with optional CSS and JavaScript, or start with the built-in Store benefits example.",
   ],
   [
     SlidersHorizontal,
     "Make it editable",
+    "section.settings",
+    "liquid",
     "Adjust typography and spacing, upload an image, or reorder blocks in the desktop and mobile previews.",
   ],
   [
     Download,
     "Take it into Shopify",
+    "sections/alpine-goods.liquid",
+    "liquid",
     "Review the schema checks, download the Liquid file, and add it to the sections folder of a development theme.",
   ],
 ];
+
 const questions = [
   [
     "Do I need a Shopify account to try it?",
@@ -51,16 +92,61 @@ const questions = [
 export default function Home() {
   const [view, setView] = useState("Preview");
   const [heading, setHeading] = useState("Alpine goods");
+  const [subtitle, setSubtitle] = useState("Made for the trail.");
   const [palette, setPalette] = useState("Forest");
+  const [mobilePreview, setMobilePreview] = useState(false);
   const [step, setStep] = useState(0);
-  const escaped = heading
+
+  const escapedHeading = heading
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+  const escapedSubtitle = subtitle
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+
+  const studioCode =
+    view === "HTML"
+      ? `<section class="collection">\n  <small>FIELD NOTES</small>\n  <h2>${escapedHeading}</h2>\n  <p>${escapedSubtitle}</p>\n</section>`
+      : `<section class="collection">\n  <small>FIELD NOTES</small>\n  <h2>{{ section.settings.heading | escape }}</h2>\n  <p>{{ section.settings.subtitle | escape }}</p>\n</section>\n{% schema %}\n  { "name": "${heading.replaceAll('"', '\\"')}" }\n{% endschema %}`;
+
+  const studioHighlighted = useMemo(
+    () =>
+      Prism.highlight(
+        studioCode,
+        view === "HTML" ? Prism.languages.markup : Prism.languages.liquid,
+        view === "HTML" ? "markup" : "liquid",
+      ),
+    [studioCode, view],
+  );
+
+  const stepCode = [
+    `<section class="collection">\n  <h2>${escapedHeading}</h2>\n  <p>${escapedSubtitle}</p>\n</section>`,
+    `<h2>\n  {{ section.settings.heading | escape }}\n</h2>\n<p>\n  {{ section.settings.subtitle | escape }}\n</p>`,
+    `{% schema %}\n{\n  "name": "${heading.replaceAll('"', '\\"')}",\n  "presets": [{ "name": "${heading.replaceAll('"', '\\"')}" }]\n}\n{% endschema %}`,
+  ][step];
+
+  const stepHighlighted = useMemo(
+    () =>
+      Prism.highlight(
+        stepCode,
+        steps[step][3] === "markup"
+          ? Prism.languages.markup
+          : Prism.languages.liquid,
+        steps[step][3],
+      ),
+    [stepCode, step],
+  );
+
   return (
     <main className="lf-home">
       <section className="home-hero" aria-labelledby="hero-title">
         <div className="hero-copy">
+          <span className="hero-badge">
+            <i aria-hidden="true" />
+            Online Store 2.0 · Browser-local
+          </span>
           <h1 id="hero-title">
             Your HTML.
             <br />
@@ -70,40 +156,87 @@ export default function Home() {
             Turn your markup into editable blocks and settings. Fine-tune the
             result in a live preview, then download a theme-ready Liquid file.
           </p>
-          <a className="home-launch" href="#generator">
-            Open generator <ArrowRight size={18} />
-          </a>
+          <div className="hero-ctas">
+            <a className="home-launch" href="#generator">
+              Open generator <ArrowRight size={17} />
+            </a>
+            <a
+              className="home-secondary"
+              href="#how-it-works"
+              onClick={(e) => {
+                e.preventDefault();
+                document
+                  .getElementById("how-it-works")
+                  ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              See how it works
+            </a>
+          </div>
         </div>
         <div className="home-studio" aria-label="Example section">
-          <div className="studio-controls">
-            {["HTML", "Preview", "Liquid"].map((v) => (
-              <button
-                key={v}
-                aria-pressed={view === v}
-                onClick={() => setView(v)}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          {view === "Preview" ? (
-            <div className="studio-poster" data-palette={palette}>
-              <div className="alpine-landscape" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </div>
-              <small>FIELD NOTES</small>
-              <b>{heading}</b>
-              <span>Made for the trail.</span>
+          <div className="studio-topbar">
+            <div className="studio-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
             </div>
-          ) : (
-            <pre className="studio-code">
-              {view === "HTML"
-                ? `<section class="collection">\n  <h2>${escaped}</h2>\n  <p>Made for the trail.</p>\n</section>`
-                : '<section class="collection">\n  <h2>{{ section.settings.heading\n    | escape }}</h2>\n</section>'}
-            </pre>
-          )}
+            <div className="studio-controls">
+              {["HTML", "Preview", "Liquid"].map((v) => (
+                <button
+                  key={v}
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+            <div className="studio-device" aria-label="Studio viewport">
+              <button
+                aria-label="Desktop sample preview"
+                aria-pressed={!mobilePreview}
+                onClick={() => {
+                  setMobilePreview(false);
+                  setView("Preview");
+                }}
+              >
+                <Monitor size={14} />
+              </button>
+              <button
+                aria-label="Mobile sample preview"
+                aria-pressed={mobilePreview}
+                onClick={() => {
+                  setMobilePreview(true);
+                  setView("Preview");
+                }}
+              >
+                <Smartphone size={14} />
+              </button>
+            </div>
+          </div>
+          <div className="studio-stage">
+            {view === "Preview" ? (
+              <div
+                className="studio-poster"
+                data-palette={palette}
+                data-mobile={mobilePreview}
+              >
+                <div className="alpine-landscape" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <small>FIELD NOTES</small>
+                <b>{heading || "Alpine goods"}</b>
+                <span>{subtitle || "Made for the trail."}</span>
+              </div>
+            ) : (
+              <pre className="studio-code">
+                <code dangerouslySetInnerHTML={{ __html: studioHighlighted }} />
+              </pre>
+            )}
+          </div>
           <div className="sample-tools">
             <label>
               Sample heading
@@ -113,27 +246,65 @@ export default function Home() {
                 onChange={(e) => setHeading(e.target.value)}
               />
             </label>
-            <div role="group" aria-label="Preview palette">
-              {["Forest", "Dusk", "Glacier"].map((name) => (
-                <button
-                  key={name}
-                  title={name}
-                  aria-label={name + " palette"}
-                  aria-pressed={palette === name}
-                  data-palette={name}
-                  onClick={() => {
-                    setPalette(name);
-                    setView("Preview");
-                  }}
-                />
-              ))}
+            <label>
+              Subtitle
+              <input
+                maxLength={48}
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+              />
+            </label>
+            <div className="sample-palette-wrap">
+              <span>Palette</span>
+              <div role="group" aria-label="Preview palette">
+                {["Forest", "Dusk", "Glacier"].map((name) => (
+                  <button
+                    key={name}
+                    title={name}
+                    aria-label={name + " palette"}
+                    aria-pressed={palette === name}
+                    data-palette={name}
+                    onClick={() => {
+                      setPalette(name);
+                      setView("Preview");
+                    }}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
-      <section className="home-flow">
-        <h2>From markup to theme editor</h2>
+
+      <div className="home-highlights" aria-label="Key capabilities">
+        {highlights.map(([Icon, title, desc]) => (
+          <div className="highlight-card" key={title}>
+            <span className="highlight-icon" aria-hidden="true">
+              <Icon size={17} />
+            </span>
+            <div>
+              <h3>{title}</h3>
+              <p>{desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <section className="home-flow" id="how-it-works">
+        <div className="section-heading">
+          <h2>From markup to theme editor</h2>
+          <p>
+            Three quick steps from static snippet to a validated, customizable
+            Shopify section.
+          </p>
+        </div>
         <div className="flow-console">
+          <div className="flow-progress" aria-hidden="true">
+            <div
+              className="flow-progress-bar"
+              style={{ transform: `translateX(${step * 100}%)` }}
+            />
+          </div>
           <div className="flow-choices">
             {steps.map(([Icon, title], index) => (
               <button
@@ -141,50 +312,69 @@ export default function Home() {
                 aria-pressed={step === index}
                 onClick={() => setStep(index)}
               >
-                <Icon />
+                <span className="flow-num">0{index + 1}</span>
+                <Icon size={16} />
                 {title}
-                <ArrowRight />
               </button>
             ))}
           </div>
-          <div className="flow-stage" aria-live="polite">
-            <code>
-              {
-                [
-                  "section.html",
-                  "section.settings",
-                  "sections/alpine-goods.liquid",
-                ][step]
-              }
-            </code>
-            <pre className="flow-specimen" key={step}>
-              {
-                [
-                  '<section class="collection">\n  <h2>' +
-                    escaped +
-                    "</h2>\n</section>",
-                  "{{ section.settings.heading | escape }}",
-                  '{% schema %}\n  { "name": "Alpine goods", … }\n{% endschema %}',
-                ][step]
-              }
-            </pre>
-            <p>{steps[step][2]}</p>
-            {step === 2 ? (
-              <a href="#generator">Open section generator →</a>
-            ) : (
-              <button onClick={() => setStep(step + 1)}>
-                Next step <ArrowRight size={16} />
-              </button>
-            )}
+          <div className="flow-stage" aria-live="polite" key={step}>
+            <div className="flow-code-card">
+              <div className="flow-code-head">
+                <div className="studio-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <code>{steps[step][2]}</code>
+              </div>
+              <pre className="flow-specimen">
+                <code dangerouslySetInnerHTML={{ __html: stepHighlighted }} />
+              </pre>
+            </div>
+            <div className="flow-copy">
+              <h3>{steps[step][1]}</h3>
+              <p>{steps[step][4]}</p>
+              <div className="flow-nav">
+                {step > 0 && (
+                  <button
+                    className="flow-prev"
+                    onClick={() => setStep(step - 1)}
+                  >
+                    <ArrowLeft size={15} />
+                    Previous
+                  </button>
+                )}
+                {step === 2 ? (
+                  <a className="flow-cta" href="#generator">
+                    Open section generator <ArrowRight size={15} />
+                  </a>
+                ) : (
+                  <button
+                    className="flow-next"
+                    onClick={() => setStep(step + 1)}
+                  >
+                    Next step <ArrowRight size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </section>
+
       <section className="home-faq">
         <div>
           <h2>Frequently asked questions</h2>
-          <a href="#about">More about LiquidForge →</a>
+          <p className="faq-intro">
+            Everything you need to know about privacy, previews, and Shopify
+            compatibility.
+          </p>
+          <a className="faq-about-link" href="#about">
+            More about LiquidForge <ArrowRight size={15} />
+          </a>
         </div>
-        <div>
+        <div className="faq-list">
           {questions.map(([q, a]) => (
             <details key={q}>
               <summary>

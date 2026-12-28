@@ -1,9 +1,12 @@
 import { About, SiteFooter } from "./About";
+import Home from "./Home";
+import Preview from "./Preview";
 import { generateLocal } from "./generate.js";
 import { htmlError } from "./html";
 import { cleanLiquid } from "./markers";
 import { Images, useImageLibrary } from "./ImagePicker";
-import React, { useState, useRef, useEffect } from "react";
+import { validate } from "./validate";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Layers,
@@ -24,6 +27,8 @@ import {
   X,
   Check,
   FileText,
+  AlertCircle,
+  Trash2,
 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-markup-templating";
@@ -34,8 +39,6 @@ import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
 import html from "../samples/features.html?raw";
-import Preview from "./Preview";
-import { validate } from "./validate";
 
 const blank = { name: "", html: "", css: "", js: "", notes: "" };
 const example = {
@@ -54,6 +57,21 @@ const example = {
 .card h3 { margin: 10px 0; }
 .card p { margin: 8px 0; }`,
 };
+
+const noteQuickChips = [
+  ["+ Banner below", "Add a banner below the section"],
+  ["+ 3-Slide slider", "Create an image slider with 3 slides"],
+  ["Mobile padding 16px", "Set desktop padding to 32px and mobile to 16px"],
+  ["Center container", "Set container width to 1200px and center it"],
+];
+
+const changeQuickChips = [
+  ["+ Button", 'Add a button labeled "Shop now" linking to /collections/all'],
+  ["Duplicate card", "Duplicate the first card"],
+  ["Add slide", "Add another slide"],
+  ["Navy theme", "Set the background color to navy and text color to white"],
+];
+
 function Illustration() {
   return (
     <svg className="art" viewBox="0 0 220 148" aria-hidden="true">
@@ -98,6 +116,7 @@ function Illustration() {
     </svg>
   );
 }
+
 function CommandExamples({ label, disabled, onPick }) {
   return (
     <select
@@ -133,12 +152,21 @@ function CommandExamples({ label, disabled, onPick }) {
     </select>
   );
 }
-import Home from "./Home";
+
+function initialDark() {
+  try {
+    const saved = localStorage.getItem("lf-theme");
+    if (saved === "dark") return true;
+    if (saved === "light") return false;
+  } catch {}
+  return false;
+}
 
 function App() {
   const [route, setRoute] = useState(() => location.hash);
   const about = route === "#about";
   const generator = route === "#generator";
+
   useEffect(() => {
     const navigate = () => {
       setRoute(location.hash);
@@ -147,45 +175,108 @@ function App() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
+
   useEffect(() => {
     document.title = about
       ? "About LiquidForge"
       : "LiquidForge · Shopify section generator";
   }, [about]);
+
   const changeInput = useRef(null);
   const library = useImageLibrary();
-  const [form, set] = useState(blank),
-    [tab, T] = useState("html"),
-    [view, setView] = useState("liquid"),
-    [code, C] = useState(""),
-    [busy, B] = useState(false),
-    [error, E] = useState(""),
-    [change, F] = useState(""),
-    [dark, D] = useState(false),
-    [copied, K] = useState(false);
+  const [form, set] = useState(blank);
+  const [tab, T] = useState("html");
+  const [view, setView] = useState("liquid");
+  const [code, C] = useState("");
+  const [busy, B] = useState(false);
+  const [error, E] = useState("");
+  const [change, F] = useState("");
+  const [dark, D] = useState(initialDark);
+  const [copied, K] = useState(false);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef(null);
   const openSettings = useRef(false);
-  const help = useRef(),
-    lines = useRef(),
-    output = useRef();
+  const help = useRef();
+  const lines = useRef();
+  const outputPane = useRef();
+
+  function notify(msg) {
+    clearTimeout(toastTimer.current);
+    setToast(msg);
+    toastTimer.current = setTimeout(() => setToast(""), 2100);
+  }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("lf-theme", dark ? "dark" : "light");
+    } catch {}
+  }, [dark]);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
   const field = (k) => ({
     disabled: busy,
     value: form[k],
     onChange: (e) => set({ ...form, [k]: e.target.value }),
   });
-  const report = code && !busy ? validate(code) : { schema: "", errors: [] };
+
+  const report = useMemo(
+    () => (code && !busy ? validate(code) : { schema: "", errors: [] }),
+    [code, busy],
+  );
   const schema = view === "schema";
   const shown = schema ? report.schema : cleanLiquid(code);
-  const problem = React.useMemo(
+
+  const schemaStats = useMemo(() => {
+    if (!report.schema) return null;
+    try {
+      const parsed = JSON.parse(report.schema);
+      return {
+        settings: parsed.settings?.filter((s) => s.id).length || 0,
+        blocks: parsed.presets?.[0]?.blocks?.length || 0,
+      };
+    } catch {
+      return null;
+    }
+  }, [report.schema]);
+
+  const highlightedCode = useMemo(() => {
+    if (!code || view === "preview") return "";
+    return Prism.highlight(
+      shown || "No schema found",
+      schema ? Prism.languages.json : Prism.languages.liquid,
+      schema ? "json" : "liquid",
+    );
+  }, [code, shown, schema, view]);
+
+  const shownLines = useMemo(
+    () => (shown ? shown.split("\n").length : 0),
+    [shown],
+  );
+  const inputLineCount = useMemo(
+    () => form[tab].split("\n").length,
+    [form, tab],
+  );
+
+  const problem = useMemo(
     () => (form.html ? htmlError(form.html) : ""),
     [form.html],
   );
   const [attempted, attempt] = useState(false);
   const htmlIssue = problem || (attempted && !form.html ? htmlError("") : "");
+
+  // Scroll to top when generation finishes so user sees the section markup first.
+  const wasBusy = useRef(false);
   useEffect(() => {
-    if (busy && output.current)
-      output.current.scrollTop = output.current.scrollHeight;
+    if (busy && outputPane.current) {
+      outputPane.current.scrollTop = outputPane.current.scrollHeight;
+    } else if (wasBusy.current && !busy && outputPane.current) {
+      outputPane.current.scrollTop = 0;
+    }
+    wasBusy.current = busy;
   }, [code, busy]);
-  function reset(data) {
+
+  function reset(data, msg) {
     library.clear();
     attempt(false);
     set(data);
@@ -194,7 +285,9 @@ function App() {
     C("");
     E("");
     F("");
+    if (msg) notify(msg);
   }
+
   async function run(edit = false) {
     attempt(true);
     if (!form.html.trim() || problem) {
@@ -226,6 +319,7 @@ function App() {
           .trim(),
       );
       F("");
+      if (edit) notify("Changes applied");
     } catch (e) {
       C(code);
       E(e.message + (code ? " Previous output restored." : ""));
@@ -233,29 +327,63 @@ function App() {
       B(false);
     }
   }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(shown);
       K(true);
-      setTimeout(() => K(false), 1500);
+      notify(schema ? "Schema JSON copied" : "Liquid code copied");
+      setTimeout(() => K(false), 1600);
     } catch {
       E("Clipboard unavailable. Select and copy the code manually.");
     }
   }
+
   function download() {
     if (report.errors.length || busy || !code) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([cleanLiquid(code)], { type: "text/plain" }),
-    );
-    a.download =
+    const filename =
       (form.name
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "section") + ".liquid";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([cleanLiquid(code)], { type: "text/plain" }),
+    );
+    a.download = filename;
     a.click();
+    notify(`Downloaded ${filename}`);
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+
+  function handleEditorKeyDown(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      if (!busy) run();
+      return;
+    }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const el = e.currentTarget;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const value = form[tab];
+      const next = value.slice(0, start) + "  " + value.slice(end);
+      set({ ...form, [tab]: next });
+      requestAnimationFrame(() => {
+        el.selectionStart = el.selectionEnd = start + 2;
+      });
+    }
+  }
+
+  const statusState = busy
+    ? "busy"
+    : code
+      ? report.errors.length
+        ? "error"
+        : "valid"
+      : "idle";
+
   return (
     <Images.Provider value={library}>
       <div className={dark ? "app dark" : "app"}>
@@ -279,6 +407,7 @@ function App() {
                 href="#generator"
                 aria-current={generator ? "page" : undefined}
               >
+                <CodeXml aria-hidden="true" />
                 Generator
               </a>
               <a
@@ -286,10 +415,12 @@ function App() {
                 href="#about"
                 aria-current={about ? "page" : undefined}
               >
+                <Sparkles aria-hidden="true" />
                 About
               </a>
             </div>
             <button
+              className="help-trigger"
               aria-label="How it works"
               onClick={() => help.current.showModal()}
             >
@@ -299,76 +430,135 @@ function App() {
             <button
               className="theme"
               aria-label="Toggle theme"
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
               onClick={() => D(!dark)}
             >
               {dark ? <Sun /> : <Moon />}
             </button>
           </nav>
         </header>
-        <dialog ref={help}>
-          <button aria-label="Close" onClick={() => help.current.close()}>
-            <X />
-          </button>
-          <h2>How it works</h2>
-          <p>
-            Paste HTML and add optional CSS, JavaScript and notes. Conversion
-            runs locally. Matching repeated elements become blocks.
-          </p>
-          <p>
-            Review the Liquid and schema checks. Request edits below the output.
-            Every section includes colors, container width, alignment and
-            separate desktop and mobile spacing. Leave a spacing field blank to
-            keep the source style or enter 0 to remove it.
-          </p>
-          <p>
-            Try “Set desktop padding to 32px and mobile to 16px” or replace
-            "Old" with "New". Try “Add a banner below the section” or{" "}
-            <code>Add a banner above the section with text "Summer sale"</code>.
-            Use Command examples beside Notes for buttons, images, headings,
-            sliders and blocks. Combine requests with semicolons or put one
-            command per line. Try “Change the first button color to red”,
-            “Remove the last slide” or “Move the slider above the heading”.
-            Click a new item in Preview to edit it. Buttons default to
-            /collections/all. Sliders start with three editable slides.
-          </p>
-          <p>
-            In Preview, open Settings to edit the section and its blocks. Edits
-            update the current Liquid file immediately. Download it before
-            regenerating or refreshing. Preview uses the first preset and can
-            load HTTPS images. Scripts and navigation are disabled. Download the
-            file into the sections folder of a development theme and preview it
-            before publishing.
-          </p>
+
+        <dialog
+          ref={help}
+          className="help-dialog"
+          onClick={(e) => {
+            if (e.target === help.current) help.current.close();
+          }}
+        >
+          <div className="help-head">
+            <h2>
+              <CircleHelp size={19} /> How it works
+            </h2>
+            <button aria-label="Close" onClick={() => help.current.close()}>
+              <X size={17} />
+            </button>
+          </div>
+          <div className="help-body">
+            <div className="help-steps">
+              <div className="help-step">
+                <span>01</span>
+                <strong>Paste markup</strong>
+                <p>Add HTML plus optional CSS, JS, and layout notes.</p>
+              </div>
+              <div className="help-step">
+                <span>02</span>
+                <strong>Edit visually</strong>
+                <p>Click blocks in Preview or drag handles to reorder.</p>
+              </div>
+              <div className="help-step">
+                <span>03</span>
+                <strong>Export Liquid</strong>
+                <p>Check schema validation and download to your theme.</p>
+              </div>
+            </div>
+
+            <p>
+              Conversion runs locally in a browser worker. Every section
+              includes colors, container width, alignment and separate desktop
+              and mobile spacing. Leave a spacing field blank to keep the source
+              style or enter 0 to remove it.
+            </p>
+
+            <div>
+              <h3>Try these commands</h3>
+              <div className="help-commands">
+                <code>Set desktop padding to 32px and mobile to 16px</code>
+                <code>Add a banner above the section with text "Summer sale"</code>
+                <code>Change the first button color to red</code>
+                <code>Move the slider above the heading</code>
+              </div>
+            </div>
+
+            <p>
+              Combine requests with semicolons or put one command per line. In
+              Preview, open Settings to edit the section and its blocks. Scripts
+              and navigation are disabled in preview, so test the downloaded
+              file in a Shopify development theme before publishing.
+            </p>
+
+            <div>
+              <h3>Keyboard shortcuts</h3>
+              <div className="help-shortcuts">
+                <div>
+                  <kbd>Ctrl</kbd> + <kbd>Enter</kbd> Generate section
+                </div>
+                <div>
+                  <kbd>Tab</kbd> Indent 2 spaces
+                </div>
+                <div>
+                  <kbd>Esc</kbd> Close preview / dialog
+                </div>
+              </div>
+            </div>
+          </div>
         </dialog>
+
         {!about && !generator && <Home />}
         {about && <About />}
-        <main hidden={!generator}>
-          <section>
-            <div>
+
+        <main className="gen-main" hidden={!generator}>
+          <section className="gen-header">
+            <div className="gen-header-copy">
               <h1>Section generator</h1>
               <p>
                 Turn HTML, CSS and JavaScript into editable Shopify sections.
               </p>
             </div>
-            <button disabled={busy} onClick={() => reset(blank)}>
-              <RotateCcw />
-              Reset
-            </button>
-            <button
-              disabled={busy}
-              className="outline"
-              onClick={() => reset(example)}
-            >
-              <FileCode2 />
-              Load example
-            </button>
+            <div className="gen-actions">
+              <button
+                className="btn-secondary"
+                disabled={busy}
+                onClick={() => reset(blank, "Workspace cleared")}
+              >
+                <RotateCcw size={15} />
+                Reset
+              </button>
+              <button
+                disabled={busy}
+                className="outline"
+                onClick={() => reset(example, "Store benefits example loaded")}
+              >
+                <FileCode2 size={16} />
+                Load example
+              </button>
+            </div>
           </section>
-          {error && <aside role="alert">{error}</aside>}
+
+          {error && (
+            <aside className="gen-alert" role="alert">
+              <AlertCircle size={17} />
+              <div>{error}</div>
+            </aside>
+          )}
+
           <div className="grid">
-            <article>
+            <article className="gen-card">
               <h2>
                 <SlidersHorizontal />
                 Section input
+                <span className="card-meta-pill">
+                  {form.html.trim() ? "Ready" : "Required: HTML"}
+                </span>
               </h2>
               <div className="fields">
                 <label>
@@ -378,6 +568,7 @@ function App() {
                     placeholder="e.g. Featured collection"
                   />
                 </label>
+
                 <div className="editor">
                   <div className="tabs">
                     {["html", "css", "js"].map((k, i) => (
@@ -388,20 +579,36 @@ function App() {
                       >
                         {
                           [
-                            <CodeXml />,
-                            <span className="hash">#</span>,
-                            <b>JS</b>,
+                            <CodeXml key="h" />,
+                            <span key="c" className="hash">
+                              #
+                            </span>,
+                            <b key="j">JS</b>,
                           ][i]
                         }
                         {k.toUpperCase()}
                         {!i && <em>*</em>}
+                        {i > 0 && form[k].trim() && (
+                          <span className="tab-dot" title="Has content" />
+                        )}
                       </button>
                     ))}
+                    {form[tab] && !busy && (
+                      <button
+                        className="editor-clear-btn"
+                        aria-label={`Clear ${tab.toUpperCase()}`}
+                        title={`Clear ${tab.toUpperCase()}`}
+                        onClick={() => set({ ...form, [tab]: "" })}
+                      >
+                        <Trash2 size={13} />
+                        <span className="editor-clear-label">Clear</span>
+                      </button>
+                    )}
                   </div>
                   <div className="source">
-                    <div ref={lines}>
+                    <div ref={lines} aria-hidden="true">
                       {Array.from(
-                        { length: Math.max(25, form[tab].split("\n").length) },
+                        { length: Math.max(25, inputLineCount) },
                         (_, i) => (
                           <div key={i}>{i + 1}</div>
                         ),
@@ -417,9 +624,11 @@ function App() {
                       wrap="off"
                       spellCheck={false}
                       {...field(tab)}
-                      onScroll={(e) =>
-                        (lines.current.scrollTop = e.target.scrollTop)
-                      }
+                      onKeyDown={handleEditorKeyDown}
+                      onScroll={(e) => {
+                        if (lines.current)
+                          lines.current.scrollTop = e.target.scrollTop;
+                      }}
                       placeholder={
                         tab === "html"
                           ? "<!-- Paste your HTML here -->"
@@ -427,12 +636,25 @@ function App() {
                       }
                     />
                   </div>
+                  <div className="editor-statusbar">
+                    <span>
+                      {tab.toUpperCase()} · {inputLineCount}{" "}
+                      {inputLineCount === 1 ? "line" : "lines"} ·{" "}
+                      {form[tab].length} chars
+                    </span>
+                    <span className="editor-kbd-hint">
+                      <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate
+                    </span>
+                  </div>
                 </div>
+
                 {htmlIssue && (
-                  <aside id="html-error" role="alert">
-                    {htmlIssue}
+                  <aside id="html-error" className="editor-alert" role="alert">
+                    <AlertCircle size={16} />
+                    <span>{htmlIssue}</span>
                   </aside>
                 )}
+
                 <div>
                   <div className="note-tools">
                     <label htmlFor="notes">
@@ -444,14 +666,25 @@ function App() {
                       onPick={(notes) => set({ ...form, notes })}
                     />
                   </div>
-                  <label>
-                    <textarea
-                      id="notes"
-                      {...field("notes")}
-                      placeholder="e.g. Set mobile padding to 16px and center the text"
-                    />
-                  </label>
+                  <textarea
+                    id="notes"
+                    {...field("notes")}
+                    placeholder="e.g. Set mobile padding to 16px and center the text"
+                  />
+                  <div className="quick-chips" aria-label="Quick note presets">
+                    {noteQuickChips.map(([label, value]) => (
+                      <button
+                        type="button"
+                        key={label}
+                        disabled={busy}
+                        onClick={() => set({ ...form, notes: value })}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
                 <button
                   className="generate"
                   disabled={busy}
@@ -471,11 +704,12 @@ function App() {
                 </button>
               </div>
             </article>
-            <article className="right">
+
+            <article className="gen-card right">
               <h2>
                 <CodeXml />
                 Generated output
-                <span className="status">
+                <span className="status" data-state={statusState}>
                   {busy
                     ? "Generating"
                     : code
@@ -485,6 +719,7 @@ function App() {
                       : "Waiting for input"}
                 </span>
               </h2>
+
               <div className="console">
                 <div className="tabs">
                   <button
@@ -528,6 +763,7 @@ function App() {
                   )}
                   <button
                     title="Copy"
+                    aria-label="Copy code"
                     disabled={!shown || busy || !!report.errors.length}
                     onClick={copy}
                   >
@@ -535,12 +771,14 @@ function App() {
                   </button>
                   <button
                     title="Download .liquid"
+                    aria-label="Download .liquid"
                     disabled={!code || busy || !!report.errors.length}
                     onClick={download}
                   >
                     <Download />
                   </button>
                 </div>
+
                 {view === "preview" ? (
                   <Preview
                     startEditing={openSettings.current}
@@ -553,19 +791,37 @@ function App() {
                     busy={busy}
                   />
                 ) : code ? (
-                  <pre className="generated-code" ref={output}>
-                    <code
-                      dangerouslySetInnerHTML={{
-                        __html: Prism.highlight(
-                          shown || "No schema found",
-                          schema
-                            ? Prism.languages.json
-                            : Prism.languages.liquid,
-                          schema ? "json" : "liquid",
-                        ),
-                      }}
-                    />
-                  </pre>
+                  <>
+                    <div className="code-pane-wrap">
+                      <div className="code-pane" ref={outputPane}>
+                        <div className="code-gutter" aria-hidden="true">
+                          {Array.from({ length: shownLines }, (_, i) => (
+                            <div key={i}>{i + 1}</div>
+                          ))}
+                        </div>
+                        <pre className="generated-code">
+                          <code
+                            dangerouslySetInnerHTML={{
+                              __html: highlightedCode,
+                            }}
+                          />
+                        </pre>
+                      </div>
+                    </div>
+                    <div className="console-statusbar">
+                      <div className="console-stats">
+                        <span>{shownLines} lines</span>
+                        <span>{(shown.length / 1024).toFixed(1)} KB</span>
+                        {schemaStats && (
+                          <>
+                            <span>{schemaStats.settings} settings</span>
+                            <span>{schemaStats.blocks} blocks</span>
+                          </>
+                        )}
+                      </div>
+                      <span>{schema ? "JSON schema" : "Shopify Liquid"}</span>
+                    </div>
+                  </>
                 ) : (
                   <div className="empty">
                     <Illustration />
@@ -581,54 +837,100 @@ function App() {
                         ? "Waiting for the first lines of code."
                         : "Add your HTML and click Generate section to start."}
                     </p>
+                    {!busy && (
+                      <button
+                        className="empty-cta"
+                        onClick={() =>
+                          reset(example, "Store benefits example loaded")
+                        }
+                      >
+                        <FileCode2 size={15} /> Try Store benefits example
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
+
               {!!report.errors.length && (
-                <aside role="alert">
-                  {report.errors.map((e, i) => (
-                    <div key={i}>{e}</div>
-                  ))}
+                <aside className="schema-alert" role="alert">
+                  <AlertCircle size={16} />
+                  <div>
+                    {report.errors.map((e, i) => (
+                      <div key={i}>{e}</div>
+                    ))}
+                  </div>
                 </aside>
               )}
-              <div className="note-tools change-tools">
-                <label htmlFor="change-request">Request changes</label>
-                <CommandExamples
-                  label="Change examples"
-                  disabled={!code || busy}
-                  onPick={(value) => {
-                    F(value);
-                    changeInput.current?.focus();
+
+              <div className="change-area">
+                <div className="note-tools change-tools">
+                  <label htmlFor="change-request">Request changes</label>
+                  <CommandExamples
+                    label="Change examples"
+                    disabled={!code || busy}
+                    onPick={(value) => {
+                      F(value);
+                      changeInput.current?.focus();
+                    }}
+                  />
+                </div>
+                <form
+                  className="change-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    run(true);
                   }}
-                />
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  run(true);
-                }}
-              >
-                <input
-                  disabled={!code || busy}
-                  ref={changeInput}
-                  id="change-request"
-                  placeholder="Describe your changes..."
-                  value={change}
-                  onChange={(e) => F(e.target.value)}
-                />
-                <button
-                  aria-label="Request changes"
-                  disabled={!code || busy || !change.trim()}
                 >
-                  <Send />
-                </button>
-              </form>
+                  <input
+                    disabled={!code || busy}
+                    ref={changeInput}
+                    id="change-request"
+                    placeholder="Describe your changes..."
+                    value={change}
+                    onChange={(e) => F(e.target.value)}
+                  />
+                  <button
+                    aria-label="Request changes"
+                    disabled={!code || busy || !change.trim()}
+                  >
+                    {busy ? (
+                      <LoaderCircle className="spin" size={16} />
+                    ) : (
+                      <Send size={15} />
+                    )}
+                  </button>
+                </form>
+                <div className="quick-chips" aria-label="Quick edit suggestions">
+                  {changeQuickChips.map(([label, value]) => (
+                    <button
+                      type="button"
+                      key={label}
+                      disabled={!code || busy}
+                      onClick={() => {
+                        F(value);
+                        changeInput.current?.focus();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </article>
           </div>
         </main>
+
         <SiteFooter />
+
+        {toast && (
+          <div className="lf-toast" role="status" aria-live="polite">
+            <Check />
+            {toast}
+          </div>
+        )}
       </div>
     </Images.Provider>
   );
 }
+
 createRoot(document.getElementById("root")).render(<App />);
