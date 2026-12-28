@@ -257,14 +257,24 @@ function App() {
       <div className={dark ? "app dark" : "app"}>
         <header>
           <nav>
-            <strong>
-              <i>
-                <Layers />
-              </i>
-              LiquidForge
-            </strong>
-            <a className="site-nav-link" href={about ? "#generator" : "#about"}>
-              {about ? "Generator" : "About"}
+            <a
+              className="header-brand"
+              href="#generator"
+              aria-label="LiquidForge home"
+            >
+              <strong>
+                <i aria-hidden="true">
+                  <Layers />
+                </i>
+                LiquidForge
+              </strong>
+            </a>
+            <a
+              className="site-nav-link"
+              href="#about"
+              aria-current={about ? "page" : undefined}
+            >
+              About
             </a>
             <button onClick={() => help.current.showModal()}>
               <CircleHelp />

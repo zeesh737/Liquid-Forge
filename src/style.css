@@ -1094,7 +1094,9 @@ body:has(.preview.expanded) {
 }
 
 .site-nav-link, .about-page a, .site-footer a { color: var(--purple); text-underline-offset: 3px; }
-.site-nav-link { font-weight: 600; }
+.header-brand { margin-right: auto; color: inherit; text-decoration: none; }
+.site-nav-link { font-weight: 600; text-decoration: none; }
+.site-nav-link:hover, .site-nav-link[aria-current="page"] { text-decoration: underline; }
 .about-page { max-width: 720px; padding: 52px 0; }
 .about-page h2 { padding: 0; border: 0; margin: 30px 0 8px; font-size: 19px; }
 .about-page p, .site-footer p { color: var(--muted); line-height: 1.65; }
