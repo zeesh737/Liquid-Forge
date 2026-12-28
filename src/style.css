@@ -1188,7 +1188,13 @@ body {
 }
 
 /* ──────────────── Help Modal ──────────────── */
+html:has(dialog.help-dialog[open]),
+body:has(dialog.help-dialog[open]) {
+  overflow: hidden;
+}
+
 dialog.help-dialog {
+  overscroll-behavior: contain;
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--line-strong);
@@ -2584,4 +2590,34 @@ body:has(.preview.expanded) {
   .app *::after {
     transition-duration: 0.01ms !important;
   }
+}
+
+.gen-card:focus { outline: none; }
+.gen-card .panel-jump { display: none; }
+.gen-card .card-meta-pill[data-invalid="true"] { color: var(--ink); background: #f59e0b30; }
+@media (max-width: 980px) {
+  .gen-card { scroll-margin-top: 12px; }
+  .gen-card .panel-jump { display: inline-flex; font-size: 12px; color: var(--purple); padding: 6px; white-space: nowrap; }
+  .gen-card h2:has(.panel-jump) { flex-wrap: wrap; }
+}
+
+/* Shared polish for the editor, navigation and About page */
+header { position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:var(--header-bg); }
+.header-brand strong { transition:transform .2s ease; }
+.header-brand:hover strong { transform:translateY(-1px); }
+.app .gen-header { padding:0 2px; }
+.app .gen-card { box-shadow:0 12px 34px rgba(24,18,52,.065); }
+.app.dark .gen-card { box-shadow:0 12px 34px rgba(0,0,0,.2); }
+.app .gen-card > h2 { background:linear-gradient(110deg,var(--surface-2),var(--paper)); }
+.app .generate { box-shadow:0 8px 22px rgba(100,62,232,.2); }
+.app .generate:hover:not(:disabled) { transform:translateY(-2px);box-shadow:0 12px 28px rgba(100,62,232,.27); }
+.app .about-page { animation:about-enter .45s cubic-bezier(.22,1,.36,1) both; }
+@keyframes about-enter { from { opacity:0;transform:translateY(12px); } to { opacity:1;transform:none; } }
+@media(max-width:620px) {
+ .app header { position:sticky; }
+ .app .gen-header { align-items:flex-start; }
+ .app .gen-card { border-radius:14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .header-brand strong,.app .generate,.app .about-page { animation:none;transition:none; }
 }

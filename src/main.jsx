@@ -266,6 +266,13 @@ function App() {
   const htmlIssue = problem || (attempted && !form.html ? htmlError("") : "");
 
   // Scroll to top when generation finishes so user sees the section markup first.
+  const inputCard = useRef(null);
+  const resultCard = useRef(null);
+  const [cleared, setCleared] = useState({});
+  function jumpTo(card) {
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "start" });
+  }
   const wasBusy = useRef(false);
   useEffect(() => {
     if (busy && outputPane.current) {
@@ -278,6 +285,7 @@ function App() {
 
   function reset(data, msg) {
     library.clear();
+    setCleared({});
     attempt(false);
     set(data);
     T("html");
@@ -320,6 +328,12 @@ function App() {
       );
       F("");
       if (edit) notify("Changes applied");
+      else if (
+        matchMedia("(max-width: 980px)").matches &&
+        location.hash === "#generator"
+      ) {
+        requestAnimationFrame(() => jumpTo(resultCard));
+      }
     } catch (e) {
       C(code);
       E(e.message + (code ? " Previous output restored." : ""));
@@ -483,7 +497,9 @@ function App() {
               <h3>Try these commands</h3>
               <div className="help-commands">
                 <code>Set desktop padding to 32px and mobile to 16px</code>
-                <code>Add a banner above the section with text "Summer sale"</code>
+                <code>
+                  Add a banner above the section with text "Summer sale"
+                </code>
                 <code>Change the first button color to red</code>
                 <code>Move the slider above the heading</code>
               </div>
@@ -552,12 +568,32 @@ function App() {
           )}
 
           <div className="grid">
-            <article className="gen-card">
+            <article
+              className="gen-card"
+              ref={inputCard}
+              tabIndex={-1}
+              aria-label="Section input"
+            >
               <h2>
                 <SlidersHorizontal />
                 Section input
-                <span className="card-meta-pill">
-                  {form.html.trim() ? "Ready" : "Required: HTML"}
+                {code && (
+                  <button
+                    className="panel-jump"
+                    onClick={() => jumpTo(resultCard)}
+                  >
+                    Output ↓
+                  </button>
+                )}
+                <span
+                  className="card-meta-pill"
+                  data-invalid={Boolean(problem)}
+                >
+                  {!form.html.trim()
+                    ? "Required: HTML"
+                    : problem
+                      ? "Check HTML"
+                      : "Ready"}
                 </span>
               </h2>
               <div className="fields">
@@ -593,12 +629,28 @@ function App() {
                         )}
                       </button>
                     ))}
+                    {!form[tab] && cleared[tab] && !busy && (
+                      <button
+                        className="editor-clear-btn"
+                        aria-label={"Undo clear " + tab.toUpperCase()}
+                        onClick={() => {
+                          set({ ...form, [tab]: cleared[tab] });
+                          setCleared({ ...cleared, [tab]: "" });
+                        }}
+                      >
+                        <RotateCcw size={13} />
+                        Undo
+                      </button>
+                    )}
                     {form[tab] && !busy && (
                       <button
                         className="editor-clear-btn"
                         aria-label={`Clear ${tab.toUpperCase()}`}
                         title={`Clear ${tab.toUpperCase()}`}
-                        onClick={() => set({ ...form, [tab]: "" })}
+                        onClick={() => {
+                          setCleared({ ...cleared, [tab]: form[tab] });
+                          set({ ...form, [tab]: "" });
+                        }}
                       >
                         <Trash2 size={13} />
                         <span className="editor-clear-label">Clear</span>
@@ -705,10 +757,21 @@ function App() {
               </div>
             </article>
 
-            <article className="gen-card right">
+            <article
+              className="gen-card right"
+              ref={resultCard}
+              tabIndex={-1}
+              aria-label="Generated output"
+            >
               <h2>
                 <CodeXml />
                 Generated output
+                <button
+                  className="panel-jump"
+                  onClick={() => jumpTo(inputCard)}
+                >
+                  Input ↑
+                </button>
                 <span className="status" data-state={statusState}>
                   {busy
                     ? "Generating"
@@ -900,7 +963,10 @@ function App() {
                     )}
                   </button>
                 </form>
-                <div className="quick-chips" aria-label="Quick edit suggestions">
+                <div
+                  className="quick-chips"
+                  aria-label="Quick edit suggestions"
+                >
                   {changeQuickChips.map(([label, value]) => (
                     <button
                       type="button"

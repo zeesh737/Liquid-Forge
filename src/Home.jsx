@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Prism from "prismjs";
 import "prismjs/components/prism-markup";
 import "prismjs/components/prism-markup-templating";
@@ -6,6 +6,7 @@ import "prismjs/components/prism-liquid";
 import {
   ArrowRight,
   ArrowLeft,
+  RotateCcw,
   CodeXml,
   SlidersHorizontal,
   Download,
@@ -89,11 +90,51 @@ const questions = [
   ],
 ];
 
+const palettes = ["Forest", "Dusk", "Glacier"];
+const samples = [
+  ["Alpine goods", "Made for the trail."],
+  ["Summit season", "Layers for cool mornings."],
+  ["Weekend escapes", "Pack light. Stay out longer."],
+  ["Trail essentials", "Ready for the next climb."],
+];
+
 export default function Home() {
+  const [palette, setPalette] = useState(palettes[0]);
+  const [sunrise, replaySunrise] = useState(0);
   const [view, setView] = useState("Preview");
-  const [heading, setHeading] = useState("Alpine goods");
-  const [subtitle, setSubtitle] = useState("Made for the trail.");
-  const [palette, setPalette] = useState("Forest");
+  const [sample, setSample] = useState(0);
+  const [typed, setTyped] = useState(1);
+  const [draft, setDraft] = useState(null);
+  const [focused, setFocused] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const [reduced, setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [title, caption] = samples[sample];
+  const length = title.length + caption.length;
+  const heading = draft?.heading ?? (reduced ? title : title.slice(0, typed));
+  const subtitle = draft?.subtitle ?? (reduced ? caption : caption.slice(0, Math.max(0, typed - title.length)));
+
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(preference.matches);
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (reduced || view !== "Preview" || focused) return;
+    const complete = typed >= length;
+    const timer = setTimeout(() => {
+      if (complete) {
+        setSample(index => (index + 1) % samples.length);
+        setPalette(current => palettes[(palettes.indexOf(current) + 1) % palettes.length]);
+        replaySunrise(n => n + 1);
+        setTyped(1);
+      } else setTyped(typed + 1);
+    }, complete ? 2400 : 75);
+    return () => clearTimeout(timer);
+  }, [draft, manual, focused, interacting, reduced, view, typed, length]);
+
   const [mobilePreview, setMobilePreview] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -147,10 +188,9 @@ export default function Home() {
             <i aria-hidden="true" />
             Online Store 2.0 · Browser-local
           </span>
-          <h1 id="hero-title">
-            Your HTML.
-            <br />
-            <em>A Shopify section.</em>
+          <h1 id="hero-title" className="hero-code-headline">
+            <span className="hero-code-line"><span>Your HTML.</span></span>
+            <span className="hero-code-line"><em>A Shopify section.</em></span>
           </h1>
           <p>
             Turn your markup into editable blocks and settings. Fine-tune the
@@ -222,14 +262,15 @@ export default function Home() {
                 data-palette={palette}
                 data-mobile={mobilePreview}
               >
-                <div className="alpine-landscape" aria-hidden="true">
+                <div key={sunrise} className="alpine-landscape" aria-hidden="true">
                   <i />
                   <i />
                   <i />
                 </div>
+                <button type="button" className="sun-replay" aria-label="Replay sunrise" title="Replay sunrise" onClick={() => { setManual(true); replaySunrise(n => n + 1); }}><RotateCcw size={16} aria-hidden="true" /></button>
                 <small>FIELD NOTES</small>
-                <b>{heading || "Alpine goods"}</b>
-                <span>{subtitle || "Made for the trail."}</span>
+                <b>{heading}</b>
+                <span>{subtitle}</span>
               </div>
             ) : (
               <pre className="studio-code">
@@ -237,27 +278,27 @@ export default function Home() {
               </pre>
             )}
           </div>
-          <div className="sample-tools">
+          <div className="sample-tools" >
             <label>
               Sample heading
-              <input
-                maxLength={36}
-                value={heading}
-                onChange={(e) => setHeading(e.target.value)}
+              <input maxLength={36} value={heading}
+                onFocus={e => {setFocused(true); if (!draft) e.target.select();}}
+                onBlur={() => { setFocused(false); setDraft(null); setManual(false); setTyped(1); }}
+                onChange={e => setDraft({heading: e.target.value, subtitle: draft?.subtitle ?? caption})}
               />
             </label>
             <label>
               Subtitle
-              <input
-                maxLength={48}
-                value={subtitle}
-                onChange={(e) => setSubtitle(e.target.value)}
+              <input maxLength={48} value={subtitle}
+                onFocus={e => {setFocused(true); if (!draft) e.target.select();}}
+                onBlur={() => { setFocused(false); setDraft(null); setManual(false); setTyped(1); }}
+                onChange={e => setDraft({heading: draft?.heading ?? title, subtitle: e.target.value})}
               />
             </label>
             <div className="sample-palette-wrap">
               <span>Palette</span>
               <div role="group" aria-label="Preview palette">
-                {["Forest", "Dusk", "Glacier"].map((name) => (
+                {palettes.map((name) => (
                   <button
                     key={name}
                     title={name}
@@ -265,6 +306,7 @@ export default function Home() {
                     aria-pressed={palette === name}
                     data-palette={name}
                     onClick={() => {
+                      setManual(true);
                       setPalette(name);
                       setView("Preview");
                     }}
@@ -276,7 +318,9 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="home-highlights" aria-label="Key capabilities">
+      <section className="tool-overview" aria-labelledby="tool-overview-title">
+        <div className="tool-overview-heading"><div><span>BUILT FOR SHOPIFY</span><h2 id="tool-overview-title">A faster path from markup to a section you can edit</h2><p>Everything you need to shape a section before it reaches your theme.</p></div><a href="#generator">Try LiquidForge <ArrowRight size={17}/></a></div>
+        <div className="home-highlights" aria-label="Key capabilities">
         {highlights.map(([Icon, title, desc]) => (
           <div className="highlight-card" key={title}>
             <span className="highlight-icon" aria-hidden="true">
@@ -288,7 +332,8 @@ export default function Home() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      </section>
 
       <section className="home-flow" id="how-it-works">
         <div className="section-heading">

@@ -330,19 +330,24 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.14);
-  transition: background-color 0.3s var(--ease);
-  animation: sun-float 5.5s ease-in-out infinite;
+  background: radial-gradient(circle at 38% 32%, #fffbed, var(--sun) 70%);
+  box-shadow: 0 0 0 7px #ffffff20, 0 0 32px 9px var(--sun);
+  animation: alpine-sunrise 4.2s cubic-bezier(.2,.68,.25,1) both;
 }
 
-@keyframes sun-float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
+@keyframes alpine-sunrise {
+  from { transform: translate(-58px, 106px) scale(.8); opacity: .4; }
+  55% { transform: translate(-22px, 21px) scale(.98); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+.studio-poster button.sun-replay {
+  position: absolute; top: 10px; left: 10px; z-index: 1;
+  background: #152827cc; color: white; border: 1px solid #ffffff55;
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-poster .sun-replay { display: none; }
 }
 
 .alpine-landscape i {
@@ -954,3 +959,72 @@
     animation: none !important;
   }
 }
+
+.studio-poster > span:empty::before,
+.studio-poster > b:empty::before { content: "\00a0"; }
+
+.tool-overview{margin-top:30px;padding:clamp(22px,4vw,44px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,var(--paper),var(--soft))}
+.tool-overview-heading{display:flex;align-items:end;justify-content:space-between;gap:24px}
+.tool-overview-heading>div{max-width:680px}.tool-overview-heading span{font-size:11px;letter-spacing:.16em;font-weight:750;color:var(--purple)}
+.tool-overview-heading h2{display:block;border:0;padding:0;margin:8px 0;font-size:clamp(24px,3.4vw,40px);letter-spacing:-.045em}
+.tool-overview-heading p{margin:0}.tool-overview-heading>a{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--purple);font-weight:650;text-decoration:none}
+.tool-overview .home-highlights{margin-top:26px}.tool-overview .highlight-card{min-height:124px}
+@media(max-width:650px){.tool-overview-heading{align-items:flex-start;flex-direction:column;gap:14px}.tool-overview .home-highlights{grid-template-columns:1fr}.tool-overview .highlight-card{min-height:unset}}
+
+/* Final visual polish */
+.lf-home { padding-top: clamp(18px,3vw,38px); padding-bottom: clamp(28px,5vw,64px); }
+.lf-home > section:not(.home-hero) { scroll-margin-top: 92px; }
+.lf-home .home-hero { min-height: 420px; box-shadow: 0 28px 80px #20102d29; }
+.home-hero::after { content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 42%,#ffffff08 70%,transparent);transform:translateX(-100%);animation:hero-sheen 1.3s .25s var(--ease) both;pointer-events:none; }
+@keyframes hero-sheen { to { transform:translateX(100%); } }
+.lf-home .home-highlights { gap:12px; }
+.lf-home .highlight-card { min-height:142px; padding:20px; border-radius:18px; background:linear-gradient(145deg,var(--paper),var(--surface-2)); }
+.lf-home .highlight-card:hover { transform:translateY(-5px); }
+.lf-home .highlight-card h3 { font-size:15px; }
+.lf-home .highlight-card p { font-size:13px; }
+.lf-home .flow-console { border-radius:22px; box-shadow:var(--shadow-md); }
+.lf-home .flow-choices button { transition:color .2s ease,background .2s ease,border-color .2s ease; }
+.lf-home .flow-stage { min-height:210px; }
+.lf-home .home-faq { box-shadow:var(--shadow-md); }
+.lf-home .home-faq details { transition:padding .2s ease; }
+.lf-home .home-faq details[open] { padding:18px 14px; border-radius:12px; background:var(--soft); }
+.lf-home .home-faq summary { min-height:38px; }
+.home-launch { transition:transform .2s ease,box-shadow .2s ease; box-shadow:0 4px 16px #10081724; }
+.home-launch:hover { transform:translateY(-2px);box-shadow:0 9px 24px #1008173c; }
+.home-secondary { transition:color .2s ease,transform .2s ease; }
+.home-secondary:hover { transform:translateX(3px);color:#fff; }
+@media(max-width:760px) {
+ .lf-home .home-hero { min-height:0; padding:26px 20px; border-radius:20px; }
+ .lf-home .highlight-card { min-height:unset; }
+ .lf-home .flow-stage { min-height:180px; }
+ .lf-home .home-faq { padding:22px 18px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .home-hero::after { animation:none; }
+ .lf-home .highlight-card,.home-launch,.home-secondary,.lf-home .home-faq details { transition:none; }
+}
+.hero-code-headline {display:grid;gap:4px;letter-spacing:-.055em}
+.hero-code-line {display:flex;align-items:center;gap:clamp(10px,2vw,22px);flex-wrap:wrap}
+.hero-code-line code {font:500 .24em/1.2 "IBM Plex Mono",monospace;letter-spacing:0;color:#e6d8ff;background:#ffffff12;border:1px solid #ffffff28;border-radius:8px;padding:7px 9px}
+.hero-code-arrow {display:block;padding-left:8px;color:#cbb0ff;font:400 .45em/1 "IBM Plex Mono",monospace;animation:hero-arrow 1.8s ease-in-out infinite}
+@keyframes hero-arrow {50%{transform:translateY(4px);opacity:.65}}
+@media(max-width:760px){.hero-code-line{gap:8px}.hero-code-line code{font-size:.28em;padding:6px}.hero-code-arrow{font-size:.38em}}
+@media(prefers-reduced-motion:reduce){.hero-code-arrow{animation:none}}
+
+
+/* Code inspired headline keeps the original wording readable. */
+.hero-code-headline { display:grid;gap:3px; }
+.hero-code-line { display:flex;align-items:center;gap:clamp(10px,2vw,20px); }
+.hero-code-line code { flex:none;padding:5px 9px;border:1px solid #ffffff35;border-radius:9px;background:#ffffff0d;color:#d6c3ff;font:600 clamp(13px,1.4vw,18px)/1.3 "IBM Plex Mono",monospace;letter-spacing:0;animation:code-chip-in .55s both; }
+.hero-code-line:nth-child(3) code { animation-delay:.25s; }
+.hero-code-arrow { display:block;color:#cbb0ff;font:500 25px/1.1 "IBM Plex Mono",monospace;animation:arrow-drift 1.8s ease-in-out infinite; }
+@keyframes arrow-drift { 50% { transform:translateY(4px);opacity:.65; } }
+@keyframes code-chip-in { from { opacity:0;transform:translateX(-8px); } to { opacity:1;transform:none; } }
+@media(max-width:760px) { .hero-code-line { gap:9px; } .hero-code-line code { font-size:12px; } }
+@media(prefers-reduced-motion:reduce) { .hero-code-arrow,.hero-code-line code { animation:none; } }
+
+/* Match the clean two-line hero headline reference. */
+.hero-code-headline{display:block;line-height:1.04;letter-spacing:-.065em;font-size:clamp(42px,7.8vw,72px)}
+.hero-code-headline .hero-code-line{display:block}
+.hero-code-headline em{display:inline}
+@media(max-width:760px){.hero-code-headline{font-size:clamp(38px,10vw,58px)}}
