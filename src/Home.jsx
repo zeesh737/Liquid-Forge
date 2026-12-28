@@ -4,7 +4,7 @@ import {
   CodeXml,
   SlidersHorizontal,
   Download,
-  Mountain,
+  Search,
 } from "lucide-react";
 import "./home.css";
 
@@ -50,6 +50,17 @@ const questions = [
 
 export default function Home() {
   const [view, setView] = useState("Preview");
+  const [heading, setHeading] = useState("Alpine goods");
+  const [palette, setPalette] = useState("Forest");
+  const [step, setStep] = useState(0);
+  const [query, setQuery] = useState("");
+  const matches = questions.filter((pair) =>
+    pair.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const escaped = heading
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
   return (
     <main className="lf-home">
       <section className="home-hero" aria-labelledby="hero-title">
@@ -80,31 +91,86 @@ export default function Home() {
             ))}
           </div>
           {view === "Preview" ? (
-            <div className="studio-poster">
-              <Mountain aria-hidden="true" />
-              <small>FIELD NOTES / 01</small>
-              <b>Alpine goods</b>
+            <div className="studio-poster" data-palette={palette}>
+              <div className="alpine-landscape" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+              <small>FIELD NOTES</small>
+              <b>{heading}</b>
               <span>Made for the trail.</span>
             </div>
           ) : (
             <pre className="studio-code">
               {view === "HTML"
-                ? '<section class="collection">\n  <h2>Alpine goods</h2>\n  <p>Made for the trail.</p>\n</section>'
+                ? `<section class="collection">\n  <h2>${escaped}</h2>\n  <p>Made for the trail.</p>\n</section>`
                 : '<section class="collection">\n  <h2>{{ section.settings.heading\n    | escape }}</h2>\n</section>'}
             </pre>
           )}
+          <div className="sample-tools">
+            <label>
+              Sample heading
+              <input
+                maxLength={36}
+                value={heading}
+                onChange={(e) => setHeading(e.target.value)}
+              />
+            </label>
+            <div role="group" aria-label="Preview palette">
+              {["Forest", "Dusk", "Glacier"].map((name) => (
+                <button
+                  key={name}
+                  title={name}
+                  aria-label={name + " palette"}
+                  aria-pressed={palette === name}
+                  data-palette={name}
+                  onClick={() => {
+                    setPalette(name);
+                    setView("Preview");
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
       <section className="home-flow">
         <h2>From markup to theme editor</h2>
-        <div className="home-steps">
-          {steps.map(([Icon, title, body]) => (
-            <div key={title}>
-              <Icon aria-hidden="true" />
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </div>
-          ))}
+        <div className="flow-console">
+          <div className="flow-choices">
+            {steps.map(([Icon, title], index) => (
+              <button
+                key={title}
+                aria-pressed={step === index}
+                onClick={() => setStep(index)}
+              >
+                <Icon />
+                {title}
+                <ArrowRight />
+              </button>
+            ))}
+          </div>
+          <div className="flow-stage" aria-live="polite">
+            <code>
+              {
+                [
+                  "section.html",
+                  "section.settings",
+                  "sections/alpine-goods.liquid",
+                ][step]
+              }
+            </code>
+            <h3>{steps[step][1]}</h3>
+            <p>{steps[step][2]}</p>
+            {step === 2 ? (
+              <a href="#generator">Open section generator →</a>
+            ) : (
+              <button onClick={() => setStep(step + 1)}>
+                Next step <ArrowRight size={16} />
+              </button>
+            )}
+          </div>
         </div>
       </section>
       <section className="home-faq">
@@ -113,7 +179,23 @@ export default function Home() {
           <a href="#about">More about LiquidForge →</a>
         </div>
         <div>
-          {questions.map(([q, a]) => (
+          <label className="faq-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search FAQs"
+              placeholder="Search questions"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          {!matches.length && (
+            <p role="status">
+              No matching questions.{" "}
+              <button onClick={() => setQuery("")}>Clear search</button>
+            </p>
+          )}
+          {matches.map(([q, a]) => (
             <details key={q}>
               <summary>{q}</summary>
               <p>{a}</p>

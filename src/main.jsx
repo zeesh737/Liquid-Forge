@@ -259,8 +259,8 @@ function App() {
   return (
     <Images.Provider value={library}>
       <div className={dark ? "app dark" : "app"}>
-        <header>
-          <nav>
+        <header className="forge-mast">
+          <nav aria-label="Main navigation">
             <a
               className="header-brand"
               href="#home"
@@ -273,20 +273,29 @@ function App() {
                 LiquidForge
               </strong>
             </a>
-            <a
-              className="site-nav-link"
-              href="#generator"
-              aria-current={generator ? "page" : undefined}
-            >
-              Generator
-            </a>
-            <a
-              className="site-nav-link"
-              href="#about"
-              aria-current={about ? "page" : undefined}
-            >
-              About
-            </a>
+            <div className="mast-pages">
+              <a
+                className="site-nav-link"
+                href="#home"
+                aria-current={!about && !generator ? "page" : undefined}
+              >
+                Home
+              </a>
+              <a
+                className="site-nav-link"
+                href="#generator"
+                aria-current={generator ? "page" : undefined}
+              >
+                Generator
+              </a>
+              <a
+                className="site-nav-link"
+                href="#about"
+                aria-current={about ? "page" : undefined}
+              >
+                About
+              </a>
+            </div>
             <button
               aria-label="How it works"
               onClick={() => help.current.showModal()}
