@@ -1997,7 +1997,7 @@ body:has(.preview.expanded) {
 
 /* ──────────────── About Page ──────────────── */
 .about-page {
-  max-width: 960px;
+  width: min(92%, 1340px);
   padding: 44px 0 28px;
 }
 
