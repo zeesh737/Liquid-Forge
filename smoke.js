@@ -4,13 +4,25 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { validate } from "./src/validate.js";
 import assert from "node:assert/strict";
-const app = spawn(process.execPath, ["server/index.js"], {
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    PORT: "4032",
+const app = spawn(
+  process.execPath,
+  [
+    "node_modules/vite/bin/vite.js",
+    "preview",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "4032",
+    "--strictPort",
+  ],
+  {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      PORT: "4032",
+    },
   },
-});
+);
 let browser;
 try {
   browser = await chromium.launch();
@@ -20,6 +32,11 @@ try {
     hasTouch: true,
   });
   page.setDefaultTimeout(4000);
+  const apiRequests = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/api/") || req.method() !== "GET")
+      apiRequests.push(req.url());
+  });
   page.on("pageerror", console.log);
   for (let i = 0; i < 50; i++) {
     if (await fetch("http://127.0.0.1:4032").catch(() => false)) break;
@@ -608,11 +625,6 @@ try {
   await click("Generate section");
   await page.getByText(/Plain text alone/).waitFor();
   await frame.getByText("Shop sale").waitFor();
-  const invalid = await page.request.post(
-    "http://127.0.0.1:4032/api/generate",
-    { data: { html: "Ssdsdsd" } },
-  );
-  assert.equal(invalid.status(), 400);
   await page
     .locator('textarea[aria-label="html"]')
     .fill("<section>\n<div>oops</section>");
@@ -624,6 +636,7 @@ try {
   await click("Generate section");
   await frame.getByText("Buy", { exact: true }).waitFor();
   await checkType("button", { backgroundColor: "rgb(255, 0, 0)" });
+  assert.deepEqual(apiRequests, []);
 } finally {
   await browser?.close();
   app.kill();

@@ -1,6 +1,12 @@
 # LiquidForge
 
-A local React and Express Shopify section generator. No account, API key, hosted AI or database is needed. The editor lives in memory. Download your work before refreshing.
+A browser-based Shopify section generator. Conversion and follow-up edits run in a Web Worker. The optional Express server still supports the local API. No account, API key, hosted AI or database is needed. The editor lives in memory. Download your work before refreshing.
+
+## Deploy on Render
+
+Create a Static Site from this repository on branch `main`, or use the included `render.yaml` as a Blueprint. Use the repository root, Node 24, build command `npm ci --include=dev && npm run build` and publish directory `dist`. No start command, secrets, database or backend service are required. Only publish the contents of `dist`.
+
+The editor processes source code locally. Previewing external images can still contact their hosts. Save downloads before refreshing.
 
 ## Start
 
@@ -8,7 +14,7 @@ Use Node.js 24. On a new installation run `npm ci` and copy .env.example to .env
 
 ## Local rules
 
-Click **Load example**, then **Generate section**. Or paste HTML plus optional CSS and JS. Copy either tab or download the full Liquid file. The request limit is 1 MB including the previous section on revisions.
+Click **Load example**, then **Generate section**. Or paste HTML plus optional CSS and JS. Copy either tab or download the full Liquid file. The optional local API request limit is 1 MB including the previous section on revisions.
 
 The converter preserves ordinary HTML structure and hooks. It maps text, images, links, common colors, spacing and layout properties to settings. Consecutive matching cards, list items and similar elements become blocks. Different static attributes or structures can prevent grouping. Nested repeats inside a block stay in that block. Presets supply source content. Images keep their original URL until a Shopify image is picked. Use publicly accessible image URLs.
 
@@ -41,7 +47,9 @@ Preview in a development theme. Structural JSON, range and ID checks cannot veri
 
 ## Project
 
-- server/index.js handles HTTP streaming and fallback.
+- src/generate.js and src/generate.worker.js stream the conversion result into the editor.
+- server/generate.js contains shared conversion logic. The browser bundles this module and uses src/assets.js for the example artwork and slider script.
+- server/index.js provides the optional local HTTP API.
 - server/convert.js, styles.js and revise.js implement local conversion and edits.
 - server/banner.js adds editable banners through local commands.
 - src/main.jsx and style.css contain the editor. src/validate.js checks schemas.

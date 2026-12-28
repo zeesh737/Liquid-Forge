@@ -1,5 +1,5 @@
 import { marked } from "../src/markers.js";
-import { readFileSync } from "node:fs";
+import { demoIcons } from "#assets";
 import {
   typographyStyles,
   addControls,
@@ -9,17 +9,6 @@ import {
 import { parseDocument } from "htmlparser2";
 import serialize from "dom-serializer";
 import { styles } from "./styles.js";
-// Keep sample artwork portable when the section is downloaded.
-const demoIcons = new Map(
-  ["shipping", "returns"].map((name) => [
-    "/liquidforge-demo/" + name + ".svg",
-    "data:image/svg+xml;base64," +
-      readFileSync(
-        new URL("../samples/" + name + ".svg", import.meta.url),
-        "base64",
-      ),
-  ]),
-);
 function imageSource(key, urls) {
   const paths = [...new Set(urls)].filter((url) => demoIcons.has(url));
   if (!paths.length) return output(key);

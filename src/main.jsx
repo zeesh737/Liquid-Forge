@@ -1,3 +1,4 @@
+import { generateLocal } from "./generate.js";
 import { htmlError } from "./html";
 import { cleanLiquid } from "./markers";
 import { Images, useImageLibrary } from "./ImagePicker";
@@ -185,39 +186,18 @@ function App() {
     E("");
     if (schema) setView("liquid");
     C("");
-    let result = "",
-      done = false;
+    let result = "";
     try {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          ...(edit ? { previous: code, change } : {}),
-        }),
-      });
-      if (!response.ok)
-        throw Error(
-          (await response.json().catch(() => null))?.error ||
-            "Server error. Check that Express is running.",
-        );
-      let pending = "";
-      for await (const chunk of response.body.pipeThrough(
-        new TextDecoderStream(),
-      )) {
-        const rows = (pending + chunk).split("\n");
-        pending = rows.pop();
-        for (const row of rows) {
-          const event = JSON.parse(row);
-
+      await generateLocal(
+        { ...form, ...(edit ? { previous: code, change } : {}) },
+        (event) => {
           if (event.notice) E(event.notice);
-          if (event.error) throw Error(event.error);
-          if (event.done) done = true;
-          if (event.text) result += event.text;
-        }
-        C(result);
-      }
-      if (!done) throw Error("Response cut off. Please retry.");
+          if (event.text) {
+            result += event.text;
+            C(result);
+          }
+        },
+      );
       if (!result.trim()) throw Error("Empty conversion result. Try again.");
       C(
         result
@@ -228,14 +208,8 @@ function App() {
       );
       F("");
     } catch (e) {
-      C(code || result);
-      E(
-        (e instanceof TypeError
-          ? result
-            ? "Response cut off. Retry generation."
-            : "Cannot connect. Check the server and retry."
-          : e.message) + (code ? " Previous output restored." : ""),
-      );
+      C(code);
+      E(e.message + (code ? " Previous output restored." : ""));
     } finally {
       B(false);
     }

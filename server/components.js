@@ -1,7 +1,7 @@
 import { marked } from "../src/markers.js";
 import { addImageControls, typographyStyles } from "./controls.js";
 import { root } from "./styles.js";
-import { setupCarousel } from "../src/carousel.js";
+import { carouselSource } from "#assets";
 
 const names = {
   heading: "Heading",
@@ -44,7 +44,7 @@ function slider(type, body) {
 </style>
 <script>
 (()=>{
- ${setupCarousel.toString()}
+ ${carouselSource}
  const init=()=>{const el=document.getElementById('${id}');if(el)setupCarousel(el)};
  init();
  document.addEventListener('shopify:section:load',init);
