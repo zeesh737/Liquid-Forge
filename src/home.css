@@ -1028,3 +1028,36 @@
 .hero-code-headline .hero-code-line{display:block}
 .hero-code-headline em{display:inline}
 @media(max-width:760px){.hero-code-headline{font-size:clamp(38px,10vw,58px)}}
+
+/* One shared vertical rhythm for every homepage section. */
+.lf-home { --home-section-gap: clamp(30px, 4vw, 52px); }
+.lf-home > .home-hero { margin-bottom: var(--home-section-gap); }
+.lf-home > .tool-overview,
+.lf-home > .home-flow,
+.lf-home > .home-faq { margin-top: 0; margin-bottom: var(--home-section-gap); }
+.lf-home > .home-faq { margin-bottom: 0; }
+.lf-home > .home-highlights { margin-top: 0; margin-bottom: var(--home-section-gap); }
+@media(max-width:760px) { .lf-home { --home-section-gap: 30px; } }
+/* Match the expandable guide motion used on About. */
+.faq-list summary svg { transition:transform .32s cubic-bezier(.22,1,.36,1); }
+.faq-list details[open] summary svg { transform:rotate(45deg); }
+.faq-list details p { animation:faq-answer-enter .42s cubic-bezier(.22,1,.36,1) both; transform-origin:top; }
+@keyframes faq-answer-enter {
+  from { opacity:0; transform:translateY(-8px); clip-path:inset(0 0 100%); }
+  to { opacity:1; transform:translateY(0); clip-path:inset(0); }
+}
+@media(prefers-reduced-motion:reduce){.faq-list details p,.faq-list summary svg{animation:none;transition:none}}
+
+/* FAQ accordion rows */
+.lf-home .faq-list { display:grid;gap:10px; }
+.lf-home .faq-list details { border:1px solid var(--line);border-radius:13px;padding:0 16px;background:var(--paper);transition:border-color .22s ease,background .22s ease,box-shadow .22s ease; }
+.lf-home .faq-list details:first-child,.lf-home .faq-list details:last-child { padding-top:0;padding-bottom:0; }
+.lf-home .faq-list details:hover { border-color:var(--purple-ring); }
+.lf-home .faq-list details[open] { padding:0 16px;background:var(--soft);border-color:var(--purple-ring);box-shadow:0 4px 16px #2e165b0c; }
+.lf-home .faq-list summary { min-height:58px; }
+.lf-home .faq-list summary svg { width:30px;height:30px;padding:6px;border-radius:50%;background:var(--purple-soft);transition:transform .28s cubic-bezier(.22,1,.36,1),background .2s,color .2s; }
+.lf-home .faq-list details[open] summary svg { transform:rotate(45deg);background:var(--purple);color:white; }
+.lf-home .faq-list details p { margin:0;max-width:62ch;overflow:hidden;animation:faq-panel-open .34s cubic-bezier(.22,1,.36,1) both;padding:0 38px 17px 0; }
+@keyframes faq-panel-open { from {opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100%)} to {opacity:1;transform:translateY(0);clip-path:inset(0)} }
+@media(max-width:760px){.lf-home .faq-list{gap:8px}.lf-home .faq-list details{padding-inline:12px}.lf-home .faq-list details[open]{padding-inline:12px}.lf-home .faq-list summary{min-height:54px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.lf-home .faq-list details,.lf-home .faq-list summary svg,.lf-home .faq-list details p{transition:none;animation:none}}

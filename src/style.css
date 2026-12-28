@@ -2621,3 +2621,16 @@ header { position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:
 @media(prefers-reduced-motion:reduce) {
  .header-brand strong,.app .generate,.app .about-page { animation:none;transition:none; }
 }
+
+/* About accordions share the homepage FAQ interaction and spacing. */
+.about-guides { display:grid;gap:10px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none; }
+.about-guide,.about-guide:last-child { border:1px solid var(--line);border-radius:13px;padding:0 16px;background:var(--paper);transition:border-color .22s ease,background .22s ease,box-shadow .22s ease; }
+.about-guide:hover { border-color:var(--purple-ring); }
+.about-guide[open] { background:var(--soft);border-color:var(--purple-ring);box-shadow:0 4px 16px #2e165b0c; }
+.about-guide summary { min-height:58px;font-size:15px; }
+.about-guide summary svg { width:30px;height:30px;padding:6px;border-radius:50%;background:var(--purple-soft);transition:transform .28s cubic-bezier(.22,1,.36,1),background .2s,color .2s; }
+.about-guide[open] summary svg { transform:rotate(45deg);background:var(--purple);color:white; }
+.about-guide p { margin:0;max-width:62ch;overflow:hidden;animation:about-panel-open .34s cubic-bezier(.22,1,.36,1) both;padding:0 38px 17px 0; }
+@keyframes about-panel-open { from {opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100%)} to {opacity:1;transform:translateY(0);clip-path:inset(0)} }
+@media(max-width:760px){.about-guides{gap:8px}.about-guide,.about-guide[open]{padding-inline:12px}.about-guide summary{min-height:54px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.about-guide,.about-guide summary svg,.about-guide p{transition:none;animation:none}}
