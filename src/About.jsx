@@ -249,7 +249,7 @@ export function About() {
         </details>
       </div>
 
-      <a className="about-cta" href="#generator">
+      <a className="about-cta" href="/generator/">
         Open the section generator <ArrowRight size={17} />
       </a>
     </main>
@@ -278,7 +278,7 @@ export function SiteFooter() {
     <footer className="forge-footer">
       <div className="footer-deck">
         <div className="footer-identity">
-          <a className="footer-wordmark" href="#home">
+          <a className="footer-wordmark" href="/">
             <span>
               <Layers aria-hidden="true" />
             </span>
@@ -334,8 +334,8 @@ export function SiteFooter() {
         </address>
         <div className="footer-base">
           <div>
-            <a href="#generator">Generator</a>
-            <a href="#about">About LiquidForge</a>
+            <a href="/generator/">Generator</a>
+            <a href="/about/">About LiquidForge</a>
           </div>
           <button
             onClick={() => {

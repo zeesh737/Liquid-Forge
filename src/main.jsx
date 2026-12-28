@@ -163,17 +163,35 @@ function initialDark() {
 }
 
 function App() {
-  const [route, setRoute] = useState(() => location.hash);
-  const about = route === "#about";
-  const generator = route === "#generator";
+  const [route, setRoute] = useState(() => location.pathname);
+  const [pageLoading, setPageLoading] = useState(false);
+  const about = route.startsWith("/about");
+  const generator = route.startsWith("/generator");
 
   useEffect(() => {
     const navigate = () => {
-      setRoute(location.hash);
+      setPageLoading(true);
+      setRoute(location.pathname);
       window.scrollTo(0, 0);
+      window.setTimeout(() => setPageLoading(false), 220);
     };
-    window.addEventListener("hashchange", navigate);
-    return () => window.removeEventListener("hashchange", navigate);
+    const clickLink = (event) => {
+      const link = event.target.closest("a[href]");
+      if (!link || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = new URL(link.href, location.href);
+      if (target.origin !== location.origin || target.pathname === location.pathname || !["/", "/about/", "/generator/"].includes(target.pathname)) return;
+      event.preventDefault();
+      setPageLoading(true);
+      window.setTimeout(() => {
+        history.pushState({}, "", target.pathname);
+        setRoute(target.pathname);
+        window.scrollTo(0, 0);
+        window.setTimeout(() => setPageLoading(false), 220);
+      }, 140);
+    };
+    window.addEventListener("popstate", navigate);
+    document.addEventListener("click", clickLink);
+    return () => { window.removeEventListener("popstate", navigate); document.removeEventListener("click", clickLink); };
   }, []);
 
   useEffect(() => {
@@ -330,7 +348,7 @@ function App() {
       if (edit) notify("Changes applied");
       else if (
         matchMedia("(max-width: 980px)").matches &&
-        location.hash === "#generator"
+        location.pathname.startsWith("/generator")
       ) {
         requestAnimationFrame(() => jumpTo(resultCard));
       }
@@ -401,11 +419,12 @@ function App() {
   return (
     <Images.Provider value={library}>
       <div className={dark ? "app dark" : "app"}>
+        {pageLoading && <div className="page-transition" role="status" aria-label="Loading page"><span className="page-transition-mark"><Layers aria-hidden="true"/></span><span className="page-transition-bar"/></div>}
         <header className="forge-mast">
           <nav aria-label="Main navigation">
             <a
               className="header-brand"
-              href="#home"
+              href="/"
               aria-label="LiquidForge home"
             >
               <strong>
@@ -418,7 +437,7 @@ function App() {
             <div className="mast-pages">
               <a
                 className="site-nav-link"
-                href="#generator"
+                href="/generator/"
                 aria-current={generator ? "page" : undefined}
               >
                 <CodeXml aria-hidden="true" />
@@ -426,7 +445,7 @@ function App() {
               </a>
               <a
                 className="site-nav-link"
-                href="#about"
+                href="/about/"
                 aria-current={about ? "page" : undefined}
               >
                 <Sparkles aria-hidden="true" />

@@ -2634,3 +2634,8 @@ header { position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:
 @keyframes about-panel-open { from {opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100%)} to {opacity:1;transform:translateY(0);clip-path:inset(0)} }
 @media(max-width:760px){.about-guides{gap:8px}.about-guide,.about-guide[open]{padding-inline:12px}.about-guide summary{min-height:54px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.about-guide,.about-guide summary svg,.about-guide p{transition:none;animation:none}}
+.page-transition{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--bg);animation:page-transition-in .12s ease-out both}
+.page-transition-mark{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;color:#fff;background:linear-gradient(140deg,#9b72ff,#6036df);box-shadow:0 8px 28px #6944e955;animation:page-mark-pulse .7s ease-in-out infinite alternate}
+.page-transition-mark svg{width:28px;height:28px}.page-transition-bar{width:90px;height:3px;border-radius:9px;background:linear-gradient(90deg,transparent,var(--purple),transparent);animation:page-bar .65s ease-in-out infinite}
+@keyframes page-transition-in{from{opacity:0}to{opacity:1}}@keyframes page-mark-pulse{to{transform:scale(1.07)}}@keyframes page-bar{from{transform:translateX(-18px);opacity:.45}to{transform:translateX(18px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.page-transition,.page-transition-mark,.page-transition-bar{animation:none}}

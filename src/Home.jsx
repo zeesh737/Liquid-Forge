@@ -197,7 +197,7 @@ export default function Home() {
             result in a live preview, then download a theme-ready Liquid file.
           </p>
           <div className="hero-ctas">
-            <a className="home-launch" href="#generator">
+            <a className="home-launch" href="/generator/">
               Open generator <ArrowRight size={17} />
             </a>
             <a
@@ -319,7 +319,7 @@ export default function Home() {
       </section>
 
       <section className="tool-overview" aria-labelledby="tool-overview-title">
-        <div className="tool-overview-heading"><div><span>BUILT FOR SHOPIFY</span><h2 id="tool-overview-title">A faster path from markup to a section you can edit</h2><p>Everything you need to shape a section before it reaches your theme.</p></div><a href="#generator">Try LiquidForge <ArrowRight size={17}/></a></div>
+        <div className="tool-overview-heading"><div><span>BUILT FOR SHOPIFY</span><h2 id="tool-overview-title">A faster path from markup to a section you can edit</h2><p>Everything you need to shape a section before it reaches your theme.</p></div><a href="/generator/">Try LiquidForge <ArrowRight size={17}/></a></div>
         <div className="home-highlights" aria-label="Key capabilities">
         {highlights.map(([Icon, title, desc]) => (
           <div className="highlight-card" key={title}>
@@ -391,7 +391,7 @@ export default function Home() {
                   </button>
                 )}
                 {step === 2 ? (
-                  <a className="flow-cta" href="#generator">
+                  <a className="flow-cta" href="/generator/">
                     Open section generator <ArrowRight size={15} />
                   </a>
                 ) : (
@@ -408,6 +408,15 @@ export default function Home() {
         </div>
       </section>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": questions.map(([question, answer]) => ({
+          "@type": "Question",
+          name: question,
+          acceptedAnswer: {"@type": "Answer", text: answer}
+        }))
+      }).replace(/</g, "\\u003c")}} />
       <section className="home-faq">
         <div>
           <h2>Frequently asked questions</h2>
@@ -415,7 +424,7 @@ export default function Home() {
             Everything you need to know about privacy, previews, and Shopify
             compatibility.
           </p>
-          <a className="faq-about-link" href="#about">
+          <a className="faq-about-link" href="/about/">
             More about LiquidForge <ArrowRight size={15} />
           </a>
         </div>
