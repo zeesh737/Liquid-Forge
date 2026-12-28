@@ -2,9 +2,9 @@
 
 A browser-based Shopify section generator. Conversion and follow-up edits run in a Web Worker. The optional Express server still supports the local API. No account, API key, hosted AI or database is needed. The editor lives in memory. Download your work before refreshing.
 
-## Deploy on Render
+## Hosted app
 
-Create a Static Site from this repository on branch `main`, or use the included `render.yaml` as a Blueprint. Use the repository root, Node 24, build command `npm ci --include=dev && npm run build` and publish directory `dist`. No start command, secrets, database or backend service are required. Only publish the contents of `dist`.
+[Open LiquidForge on Vercel](https://liquid-forge-tool.vercel.app/).
 
 The editor processes source code locally. Previewing external images can still contact their hosts. Save downloads before refreshing.
 

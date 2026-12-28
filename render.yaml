@@ -1,6 +1,0 @@
-services:
-  - type: web
-    name: liquid-forge
-    runtime: static
-    buildCommand: npm ci --include=dev && npm run build
-    staticPublishPath: ./dist
