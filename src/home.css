@@ -244,19 +244,8 @@
 }
 .mast-pages {
   display: flex;
-  gap: 2px;
-  background: var(--soft);
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.mast-pages a {
-  padding: 7px 10px;
-  border-radius: 8px;
-}
-.mast-pages a[aria-current="page"] {
-  background: var(--paper);
-  box-shadow: 0 1px 5px #311c4618;
+  align-items: center;
+  gap: 16px;
 }
 .studio-poster[data-palette] {
   --sky: #649388;
@@ -428,24 +417,6 @@
   color: var(--purple);
   margin-top: 14px;
 }
-.faq-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.faq-search svg {
-  width: 18px;
-  color: var(--muted);
-}
-.faq-search input {
-  border: 0;
-  box-shadow: none;
-  width: 100%;
-}
 .home-faq details[open] summary {
   color: var(--purple);
 }
@@ -463,15 +434,119 @@
   .app .forge-mast nav {
     gap: 6px;
   }
-  .mast-pages {
-    order: 1;
-    width: 100%;
-  }
-  .mast-pages a {
-    flex: 1;
-    text-align: center;
-  }
   .sample-tools {
     gap: 7px;
+  }
+}
+
+.app .forge-mast nav {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-inline: 0;
+}
+.lf-home .flow-console {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.lf-home .flow-choices {
+  display: flex;
+  align-items: stretch;
+  background: transparent;
+  padding: 0;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+.lf-home .flow-choices button {
+  flex: 1;
+  justify-content: center;
+  border-radius: 0;
+  padding: 14px 6px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.lf-home .flow-choices button svg:last-child {
+  display: none;
+}
+.lf-home .flow-choices button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--purple);
+  color: var(--purple);
+}
+.lf-home .flow-stage {
+  margin-top: 14px;
+  border-radius: 14px;
+  padding: clamp(20px, 3vw, 40px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 8px 5%;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  align-items: center;
+}
+.flow-specimen {
+  grid-column: 1;
+  grid-row: 2/4;
+  align-self: stretch;
+  margin: 0;
+  padding: 12px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    500 clamp(14px, 1.65vw, 22px)/1.55 "IBM Plex Mono",
+    monospace;
+  color: var(--ink);
+}
+.lf-home .flow-stage p {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+.lf-home .flow-stage :is(a, button) {
+  grid-column: 2;
+  justify-self: start;
+  margin: 0;
+}
+.lf-home .home-faq {
+  padding: clamp(20px, 4vw, 52px);
+  border-radius: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.home-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  list-style: none;
+}
+.home-faq summary::-webkit-details-marker {
+  display: none;
+}
+.home-faq summary svg {
+  flex: none;
+  color: var(--purple);
+}
+.home-faq details[open] summary svg {
+  transform: rotate(45deg);
+}
+@media (max-width: 650px) {
+  .lf-home .flow-stage {
+    display: block;
+  }
+  .lf-home .flow-stage :is(a, button) {
+    margin-top: 10px;
+  }
+  .lf-home .flow-choices button {
+    flex-direction: column;
+    font-size: 12px;
+    text-align: center;
+  }
+  .mast-pages {
+    gap: 8px;
   }
 }

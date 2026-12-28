@@ -276,13 +276,6 @@ function App() {
             <div className="mast-pages">
               <a
                 className="site-nav-link"
-                href="#home"
-                aria-current={!about && !generator ? "page" : undefined}
-              >
-                Home
-              </a>
-              <a
-                className="site-nav-link"
                 href="#generator"
                 aria-current={generator ? "page" : undefined}
               >

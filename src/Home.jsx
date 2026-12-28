@@ -4,7 +4,7 @@ import {
   CodeXml,
   SlidersHorizontal,
   Download,
-  Search,
+  Plus,
 } from "lucide-react";
 import "./home.css";
 
@@ -53,10 +53,6 @@ export default function Home() {
   const [heading, setHeading] = useState("Alpine goods");
   const [palette, setPalette] = useState("Forest");
   const [step, setStep] = useState(0);
-  const [query, setQuery] = useState("");
-  const matches = questions.filter((pair) =>
-    pair.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
-  );
   const escaped = heading
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -161,7 +157,17 @@ export default function Home() {
                 ][step]
               }
             </code>
-            <h3>{steps[step][1]}</h3>
+            <pre className="flow-specimen" key={step}>
+              {
+                [
+                  '<section class="collection">\n  <h2>' +
+                    escaped +
+                    "</h2>\n</section>",
+                  "{{ section.settings.heading | escape }}",
+                  '{% schema %}\n  { "name": "Alpine goods", … }\n{% endschema %}',
+                ][step]
+              }
+            </pre>
             <p>{steps[step][2]}</p>
             {step === 2 ? (
               <a href="#generator">Open section generator →</a>
@@ -179,25 +185,12 @@ export default function Home() {
           <a href="#about">More about LiquidForge →</a>
         </div>
         <div>
-          <label className="faq-search">
-            <Search aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search FAQs"
-              placeholder="Search questions"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          {!matches.length && (
-            <p role="status">
-              No matching questions.{" "}
-              <button onClick={() => setQuery("")}>Clear search</button>
-            </p>
-          )}
-          {matches.map(([q, a]) => (
+          {questions.map(([q, a]) => (
             <details key={q}>
-              <summary>{q}</summary>
+              <summary>
+                <span>{q}</span>
+                <Plus aria-hidden="true" size={18} />
+              </summary>
               <p>{a}</p>
             </details>
           ))}
