@@ -1,6 +1,6 @@
 .forge-footer {
   width: min(92%, 1340px);
-  margin: 22px auto 18px;
+  margin: 64px auto 18px;
   color: #f6f4ff;
   font-size: 14px;
 }
@@ -12,7 +12,7 @@
   display: grid;
   grid-template-columns: minmax(220px, 0.78fr) minmax(0, 1.75fr);
   gap: 24px 36px;
-  padding: clamp(24px, 3.5vw, 40px);
+  padding: clamp(28px, 4vw, 46px);
   border: 1px solid rgba(196, 174, 255, 0.17);
   border-radius: 20px;
   background: linear-gradient(115deg, #171326 0%, #171225 52%, #211632 100%);
@@ -210,8 +210,8 @@
 }
 
 @media (max-width: 640px) {
-  .forge-footer { width: calc(100% - 28px); margin-top: 18px; }
-  .footer-deck { padding: 20px 16px 16px; border-radius: 16px; gap: 18px; }
+  .forge-footer { width: calc(100% - 28px); margin-top: 56px; }
+  .footer-deck { padding: 22px 18px 18px; border-radius: 16px; gap: 18px; }
   .footer-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
   .footer-row:first-child { grid-column: 1 / -1; }
   .footer-row:nth-child(2)::after { display:none; }
