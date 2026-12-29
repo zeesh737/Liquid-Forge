@@ -176,6 +176,7 @@ body {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  gap: 13px;
   border-radius: 10px;
 }
 
@@ -209,18 +210,24 @@ body {
   height: 20px;
 }
 
+.header-tagline {
+  padding-left: 13px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: .005em;
+}
+
 .mast-pages {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--soft);
-  border: 1px solid var(--line-strong);
-  box-shadow: inset 0 1px 2px rgba(18, 16, 40, 0.04);
+  gap: 6px;
+  padding: 0;
 }
 
 .site-nav-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -229,22 +236,39 @@ body {
   text-decoration: none;
   font-weight: 650;
   font-size: 13.5px;
-  padding: 7px 14px;
-  border-radius: 9px;
-  transition: color 0.18s var(--ease), background-color 0.18s var(--ease), box-shadow 0.18s var(--ease), opacity 0.18s var(--ease), transform 0.18s var(--ease);
+  padding: 10px 13px;
+  border-radius: 8px;
+  transition: color 0.18s var(--ease), background-color 0.18s var(--ease), opacity 0.18s var(--ease), transform 0.18s var(--ease);
 }
 
 .site-nav-link:hover {
   opacity: 1;
   color: var(--purple);
-  background: var(--paper);
+  background: var(--soft);
 }
 
 .site-nav-link[aria-current="page"] {
   opacity: 1;
-  color: #ffffff;
-  background: linear-gradient(120deg, #774df2, #5b30cf);
-  box-shadow: 0 3px 10px rgba(96, 54, 223, 0.28);
+  color: var(--purple);
+  background: transparent;
+}
+
+.site-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 3px;
+  background: var(--purple);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .2s var(--ease);
+}
+
+.site-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
 }
 
 .site-nav-link svg {
@@ -2602,17 +2626,24 @@ body:has(.compare-modal) { overflow: hidden; }
     font-size: 16.5px;
     gap: 7px;
   }
+  .header-tagline {
+    display: none;
+  }
   .header-brand strong > i {
     width: 30px;
     height: 30px;
     border-radius: 8px;
   }
   .mast-pages {
-    padding: 3px;
+    gap: 1px;
   }
   .site-nav-link {
-    padding: 6px 10px;
+    padding: 7px 9px;
     font-size: 12.5px;
+  }
+  .site-nav-link::after {
+    left: 9px;
+    right: 9px;
   }
   .site-nav-link svg {
     display: none;

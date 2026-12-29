@@ -588,6 +588,7 @@ function App() {
                 </i>
                 LiquidForge
               </strong>
+              <span className="header-tagline">Shopify section builder</span>
             </a>
             <div className="mast-pages">
               <a
