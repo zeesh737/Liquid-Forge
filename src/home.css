@@ -1061,3 +1061,121 @@
 @keyframes faq-panel-open { from {opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100%)} to {opacity:1;transform:translateY(0);clip-path:inset(0)} }
 @media(max-width:760px){.lf-home .faq-list{gap:8px}.lf-home .faq-list details{padding-inline:12px}.lf-home .faq-list details[open]{padding-inline:12px}.lf-home .faq-list summary{min-height:48px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.lf-home .faq-list details,.lf-home .faq-list summary svg,.lf-home .faq-list details p{transition:none;animation:none}}
+
+/* Homepage art direction: refined surfaces and controls. */
+.lf-home .home-hero {
+  min-height: 440px;
+  padding: clamp(34px, 5.2vw, 72px);
+  border-radius: 28px;
+  background: linear-gradient(128deg, #171126 0%, #211532 51%, #24173c 100%);
+  box-shadow: 0 30px 90px rgba(32, 16, 58, .23), inset 0 1px rgba(255,255,255,.07);
+}
+.home-hero::before {
+  background: radial-gradient(ellipse 52% 70% at 82% 38%, rgba(132, 83, 255, .34), transparent 68%), radial-gradient(ellipse 55% 50% at 8% 94%, rgba(80, 53, 125, .45), transparent 68%), radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px) 0 0 / 26px 26px;
+}
+.hero-copy { max-width: 610px; }
+.hero-badge { letter-spacing: .015em; }
+.hero-code-headline { text-wrap: balance; }
+.home-hero .hero-copy p { max-width: 42ch; }
+.home-launch { background: linear-gradient(120deg, #fff, #e8dcff); }
+.home-launch:focus-visible,
+.home-secondary:focus-visible,
+.tool-overview-heading > a:focus-visible,
+.faq-about-link:focus-visible { outline: 3px solid #bda8ff; outline-offset: 4px; }
+.home-studio {
+  padding: 13px;
+  border-radius: 20px;
+  background: linear-gradient(150deg, rgba(38, 33, 55, .98), rgba(20, 18, 31, .98));
+  border-color: rgba(224, 212, 255, .2);
+  box-shadow: 0 28px 72px rgba(7, 4, 18, .42), inset 0 1px rgba(255,255,255,.08);
+}
+.studio-topbar { min-height: 34px; }
+.studio-controls { padding: 3px; border-radius: 9px; }
+.studio-controls button { min-width: 62px; }
+.studio-device button { width: 30px; height: 30px; }
+.studio-stage { min-height: 224px; border-radius: 12px; background: #0e0d15; }
+.studio-poster { isolation: isolate; }
+.studio-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, transparent 22%, rgba(8, 18, 24, .12) 50%, rgba(8, 18, 24, .48));
+  pointer-events: none;
+}
+.studio-poster > small, .studio-poster > b, .studio-poster > span { z-index: 1; }
+.sample-tools { gap: 12px; padding-top: 15px; }
+.sample-tools input { background: rgba(255,255,255,.055); border-color: rgba(231,222,255,.2); }
+.sample-tools input:hover { border-color: rgba(202,181,255,.5); }
+.sample-tools [role="group"] button { box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.sample-tools [role="group"] button[aria-pressed="true"] { box-shadow: 0 0 0 2px #211532, 0 0 0 4px #fff; }
+.tool-overview {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(26px, 4.2vw, 52px);
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--paper) 0%, var(--surface-2) 100%);
+  box-shadow: 0 18px 52px rgba(27, 20, 52, .055);
+}
+.tool-overview::after {
+  content: "";
+  position: absolute;
+  top: -120px;
+  right: -90px;
+  width: 320px;
+  height: 320px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px color-mix(in srgb, var(--purple-soft) 38%, transparent), 0 0 0 68px color-mix(in srgb, var(--purple-soft) 20%, transparent);
+  pointer-events: none;
+}
+.tool-overview-heading { position: relative; z-index: 1; }
+.tool-overview-heading > div > span { display: inline-flex; align-items: center; gap: 8px; }
+.tool-overview-heading > div > span::before { content: ""; width: 18px; height: 2px; border-radius: 4px; background: var(--purple); }
+.tool-overview-heading h2 { max-width: 19ch; line-height: 1.08; }
+.tool-overview-heading > a { position: relative; z-index: 1; padding: 11px 15px; border: 1px solid var(--purple-ring); border-radius: 10px; background: var(--paper); transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.tool-overview-heading > a:hover { transform: translateY(-2px); background: var(--purple-soft); box-shadow: var(--shadow-xs); }
+.tool-overview .home-highlights { position: relative; z-index: 1; gap: 12px; }
+.tool-overview .highlight-card { min-height: 136px; border-color: color-mix(in srgb, var(--line) 82%, var(--purple)); border-radius: 16px; background: color-mix(in srgb, var(--paper) 88%, transparent); }
+.tool-overview .highlight-icon { border-radius: 11px; }
+.home-flow { scroll-margin-top: 96px; }
+.section-heading { align-items: end; }
+.section-heading h2, .home-faq h2 { text-wrap: balance; }
+.flow-console { border-radius: 20px; box-shadow: 0 20px 55px rgba(27, 20, 52, .08); }
+.flow-choices button:focus-visible,
+.studio-controls button:focus-visible,
+.studio-device button:focus-visible,
+.sample-tools [role="group"] button:focus-visible,
+.faq-list summary:focus-visible { outline: 3px solid var(--purple); outline-offset: -3px; }
+.home-faq { border-radius: 22px; }
+.home-faq > div:first-child { position: sticky; top: 102px; }
+.faq-about-link { padding-bottom: 3px; border-bottom: 1px solid var(--purple-ring); }
+.lf-home .faq-list details { background: color-mix(in srgb, var(--paper) 88%, var(--soft)); }
+.lf-home .faq-list details[open] { background: var(--purple-soft); }
+@media (max-width: 980px) {
+  .home-faq > div:first-child { position: static; }
+}
+@media (max-width: 760px) {
+  .lf-home .home-hero { min-height: auto; padding: 28px 20px; }
+  .home-studio { padding: 10px; }
+  .studio-stage { min-height: 196px; }
+  .tool-overview { padding: 24px 18px; }
+  .tool-overview::after { right: -220px; opacity: .6; }
+  .tool-overview-heading h2 { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-studio, .home-hero::before, .home-hero::after, .home-launch, .tool-overview-heading > a { animation: none; transition: none; }
+}
+
+/* Slightly tighter corners across homepage sections and their main cards. */
+.lf-home .home-hero { border-radius: 23px; }
+.lf-home .home-studio { border-radius: 16px; }
+.lf-home .tool-overview { border-radius: 20px; }
+.lf-home .highlight-card { border-radius: 15px; }
+.lf-home .flow-console { border-radius: 18px; }
+.lf-home .flow-code-card { border-radius: 12px; }
+.lf-home .home-faq { border-radius: 18px; }
+@media (max-width: 760px) {
+  .lf-home .home-hero { border-radius: 18px; }
+  .lf-home .tool-overview, .lf-home .home-faq { border-radius: 16px; }
+}

@@ -157,14 +157,16 @@ function PreviewDemo() {
 export function About() {
   return (
     <main className="about-page">
-      <span className="about-eyebrow">
-        <Sparkles size={13} /> Built for Shopify merchants &amp; developers
-      </span>
-      <h1>About LiquidForge</h1>
-      <p className="about-intro">
-        Turn any piece of HTML, CSS, and JavaScript into a clean Shopify Online
-        Store 2.0 section that a merchant can edit visually in the theme editor.
-      </p>
+      <header className="about-intro-panel">
+        <span className="about-eyebrow">
+          <Sparkles size={13} /> Built for Shopify merchants &amp; developers
+        </span>
+        <h1>About LiquidForge</h1>
+        <p className="about-intro">
+          Turn any piece of HTML, CSS, and JavaScript into a clean Shopify Online
+          Store 2.0 section that a merchant can edit visually in the theme editor.
+        </p>
+      </header>
 
       <div className="about-pillars">
         <div className="about-pillar">
