@@ -9,6 +9,7 @@ import { validate } from "./validate";
 import { interpretCommand } from "./commandInterpret";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
 import {
   Layers,
   Eye,
@@ -32,6 +33,9 @@ import {
   Trash2,
   Maximize,
   Minimize,
+  ChevronDown,
+  ChevronRight,
+  Search,
 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-markup-templating";
@@ -120,39 +124,105 @@ function Illustration() {
   );
 }
 
+const commandGroups = [
+  { title: "Add content", items: [
+    'Add a heading "New arrivals" above the section',
+    "Add subheading",
+    'Add a subheading "Made for the everyday" below the section',
+    'Add a button labeled "Shop now" linking to /collections/all',
+    'Add a button labeled "Learn more" linking to /pages/about',
+    "Add an image below the section",
+    'Add an image from /files/camp.jpg with alt "Camp essentials"',
+    "Create an image slider with 3 slides",
+    "Add another slide",
+    "Add two more cards",
+    'Add a new block titled "Our story"',
+    'Insert a paragraph saying "Free delivery this week"',
+    "Add a banner below the section",
+    'Add a banner above the section with text "Summer sale"',
+  ] },
+  { title: "Edit content", items: [
+    'Change the first button color to red',
+    'Change the first heading to "Shop the collection"',
+    'Change the last card heading to "Made for you"',
+    'Change the first button label to "Explore"',
+    'Change the first card description to "Built for every day"',
+    'Replace "Old" with "New"',
+  ] },
+  { title: "Arrange blocks", items: [
+    "Duplicate the first card",
+    "Duplicate the last slide",
+    "Remove the last slide",
+    "Remove the first card",
+    "Move the slider above the heading",
+    "Move the first card to the bottom",
+  ] },
+  { title: "Style and responsive layout", items: [
+    "Set desktop padding to 32px and mobile to 16px",
+    "Set desktop padding top to 40px",
+    "Set mobile padding to 20px",
+    "Set desktop margin bottom to 32px",
+    "Set mobile margin to 24px",
+    "Set the background color to navy and text color to white",
+    "Set background color to #f5f3ff",
+    "Set text alignment to center",
+    "Set container width to 1200px and center it",
+    "Set container width to 1080px",
+  ] },
+];
+
 function CommandExamples({ label, disabled, onPick }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [popupStyle, setPopupStyle] = useState({});
+  const root = useRef(null);
+  const popover = useRef(null);
+  function toggle() {
+    if (open) return setOpen(false);
+    const rect = root.current.getBoundingClientRect();
+    const width = Math.min(420, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    const below = Math.max(0, window.innerHeight - rect.bottom - 20);
+    const above = Math.max(0, rect.top - 20);
+    const placeBelow = below >= 300 || below >= above;
+    const maxHeight = Math.max(180, Math.min(430, placeBelow ? below : above));
+    const top = placeBelow
+      ? Math.min(rect.bottom + 8, window.innerHeight - maxHeight - 12)
+      : Math.max(12, rect.top - maxHeight - 8);
+    setPopupStyle({ position: "fixed", zIndex: 120, left, top, width, maxHeight });
+    setQuery("");
+    setOpen(true);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event) => { if (!root.current?.contains(event.target) && !popover.current?.contains(event.target)) setOpen(false); };
+    const escape = (event) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("scroll", escape, true);
+    window.addEventListener("resize", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("scroll", escape, true); window.removeEventListener("resize", escape); };
+  }, [open]);
+  const normalized = query.trim().toLowerCase();
+  const visibleGroups = commandGroups
+    .filter((group) => category === "All" || group.title === category)
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.toLowerCase().includes(normalized)) }))
+    .filter((group) => group.items.length);
   return (
-    <select
-      aria-label={label}
-      disabled={disabled}
-      value=""
-      onChange={(e) => onPick(e.target.value)}
-    >
-      <option value="" disabled>
-        {label}
-      </option>
-      <option>Add subheading</option>
-      <option>Add a heading "New arrivals" above the section</option>
-      <option>
-        Add a button labeled "Shop now" linking to /collections/all
-      </option>
-      <option>Add an image below the section</option>
-      <option>Create an image slider with 3 slides</option>
-      <option>Add another slide</option>
-      <option>Add two more cards</option>
-      <option>Add a new block titled "Our story"</option>
-      <option>Insert a paragraph saying "Free delivery this week"</option>
-      <option>Change the first button color to red</option>
-      <option>Duplicate the first card</option>
-      <option>Remove the last slide</option>
-      <option>Move the slider above the heading</option>
-      <option>Add a banner below the section</option>
-      <option>Add a banner above the section with text "Summer sale"</option>
-      <option>Set desktop padding to 32px and mobile to 16px</option>
-      <option>Set the background color to navy and text color to white</option>
-      <option>Set container width to 1200px and center it</option>
-      <option>Replace "Old" with "New"</option>
-    </select>
+    <div className="command-picker" ref={root}>
+      <button type="button" className="command-picker-trigger" aria-label={label} aria-expanded={open} aria-haspopup="dialog" disabled={disabled} onClick={toggle}>
+        <Sparkles size={12} /> {label} <ChevronDown size={12} className={open ? "is-open" : ""} />
+      </button>
+      {open && createPortal(<div ref={popover} className="command-picker-popover" style={popupStyle} role="dialog" aria-label={label}>
+        <div className="command-picker-head"><div><strong>Pick a command</strong><span>Choose an example to edit before applying.</span></div><button type="button" aria-label="Close examples" onClick={() => setOpen(false)}><X size={15}/></button></div>
+        <label className="command-search"><Search size={15}/><input aria-label="Filter command examples" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search commands…"/></label>
+        <div className="command-categories" role="tablist" aria-label="Command categories">
+          {["All", ...commandGroups.map((group) => group.title)].map((name) => <button key={name} type="button" role="tab" aria-selected={category === name} className={category === name ? "is-selected" : ""} onClick={() => setCategory(name)}>{name === "Style and responsive layout" ? "Style" : name}</button>)}
+        </div>
+        <div className="command-picker-list">{visibleGroups.length ? visibleGroups.map((group) => <section key={group.title}><h4>{group.title}</h4>{group.items.map((item) => <button type="button" key={item} onClick={() => { onPick(item); setOpen(false); setQuery(""); }}>{item}<ChevronRight size={13}/></button>)}</section>) : <p className="command-empty">No matching examples. Try “image”, “padding”, or “duplicate”.</p>}</div>
+      </div>, document.querySelector(".app") || document.body)}
+    </div>
   );
 }
 
