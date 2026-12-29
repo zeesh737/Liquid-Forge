@@ -26,6 +26,33 @@ engine.registerFilter("image_tag", (v, ...args) => {
   return '<img src="' + attribute(v) + '" alt="' + attribute(alt) + '">';
 });
 
+function isolateBaseRegion(code) {
+  if (code.includes("<!-- liquidforge-base:start -->")) return code;
+  if (code.includes("<!-- liquidforge-base:removed -->"))
+    return code.replace("<!-- liquidforge-base:removed -->", "");
+  const schemaIndex = code.search(/{%-?\s*schema\s*-?%}/);
+  const endOfLiquid = schemaIndex < 0 ? code.length : schemaIndex;
+  let start = 0;
+  const leadingBanner = code.match(/^\s*{% # forge banner section_banner_above %}/);
+  if (leadingBanner) {
+    const endMarker = code.indexOf("{% # endforge %}", leadingBanner[0].length);
+    if (endMarker >= 0) start = endMarker + "{% # endforge %}".length;
+  }
+  const componentStarts = [
+    code.indexOf("<!-- liquidforge-section-slider:start -->", start),
+    code.indexOf("{% # forge banner section_banner_below %}", start),
+  ].filter((index) => index >= start && index < endOfLiquid);
+  const end = componentStarts.length ? Math.min(...componentStarts) : endOfLiquid;
+  if (end <= start) return code;
+  return (
+    code.slice(0, start) +
+    "<!-- liquidforge-base:start -->" +
+    code.slice(start, end) +
+    "<!-- liquidforge-base:end -->" +
+    code.slice(end)
+  );
+}
+
 function settings(definition, values) {
   const defaults = Object.fromEntries(
     (definition?.settings || [])
@@ -52,14 +79,19 @@ self.onmessage = async ({ data: { code, schema } }) => {
       settings: settings(data, preset.settings),
       blocks,
     };
-    const template = code
+    const template = isolateBaseRegion(code)
       .replace(/{%-?\s*schema\s*-?%}[\s\S]*?{%-?\s*endschema\s*-?%}/, "")
       .replace(/{%-?\s*(?:style|stylesheet)\s*-?%}/g, "<style>")
       .replace(/{%-?\s*end(?:style|stylesheet)\s*-?%}/g, "</style>")
       .replace(
         /{%-?\s*javascript\s*-?%}[\s\S]*?{%-?\s*endjavascript\s*-?%}/g,
         "",
-      );
+      )
+      .replace(
+        /<!-- liquidforge-base:start -->/g,
+        '<div data-lf-section-settings data-lf-section-key="base" tabindex="0" aria-label="Main section">',
+      )
+      .replace(/<!-- liquidforge-base:end -->/g, "</div>");
     const html = await engine.parseAndRender(template, { section });
     self.postMessage({ html });
   } catch (e) {

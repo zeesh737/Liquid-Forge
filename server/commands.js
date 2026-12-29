@@ -1,6 +1,7 @@
 import { regions } from "./elements.js";
 import { component } from "./components.js";
 import { valueError } from "../src/values.js";
+import { addSectionSlider } from "./sectionSlider.js";
 
 const counts = [
   "zero",
@@ -79,8 +80,9 @@ function parse(request) {
   if (!match) return null;
   const [, amount, word, tail = ""] = match;
   let kind = kinds[word.toLowerCase()] || word.toLowerCase().replace(/[ -]/g, "");
+  const isSlider = kind === "slider";
   let count = quantity(amount);
-  let rest = tail;
+  let rest = tail.replace(/^section\s+/i, "");
   const settings = {};
   if (kind === "slider") {
     const slides = rest.match(
@@ -139,13 +141,16 @@ function parse(request) {
       ] || "heading";
     settings[key] = value;
   }
-  return { kind, count, settings, above, placed };
+  return { kind, count, settings, above, placed, sectionSlider: isSlider };
 }
 
 export function addComponent(code, data, schema, request) {
   const command = parse(request);
   if (!command) return null;
-  const { kind, count, settings, above, placed } = command;
+  const { kind, count, settings, above, placed, sectionSlider } = command;
+  if (sectionSlider) return addSectionSlider(code, data, count);
+  if (kind === "slide" && data.settings?.some((setting) => setting.id === "lf_section_slider_enabled"))
+    return addSectionSlider(code, data, count, { append: true });
   const anchor = kind === "subheading" && !placed && !above
     ? regions(code.split(schema)[0]).find(item => item.kind === "heading" && item.type === "source")
     : null;

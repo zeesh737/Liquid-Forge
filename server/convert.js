@@ -380,7 +380,10 @@ export function convert({ html, css = "", js = "", name = "" }) {
     }
     return link ? condition(link, element) : element;
   }
-  const body = content([doc], sectionField);
+  const body =
+    '<!-- liquidforge-base:start -->\n' +
+    content([doc], sectionField) +
+    '\n<!-- liquidforge-base:end -->';
   const style = css.trim()
     ? "<style>\n" + styles(css, sectionField) + "\n</style>"
     : "";

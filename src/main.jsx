@@ -67,7 +67,7 @@ const example = {
 
 const noteQuickChips = [
   ["+ Banner below", "Add a banner below the section"],
-  ["+ 3-Slide slider", "Create an image slider with 3 slides"],
+  ["+ 3-Slide slider", "Create an image slider section with 3 slides"],
   ["Mobile padding 16px", "Set desktop padding to 32px and mobile to 16px"],
   ["Center container", "Set container width to 1200px and center it"],
 ];
@@ -127,47 +127,74 @@ function Illustration() {
 const commandGroups = [
   { title: "Add content", items: [
     'Add a heading "New arrivals" above the section',
+    'Add a heading "Featured collection" above the section',
     "Add subheading",
     'Add a subheading "Made for the everyday" below the section',
+    'Add a description saying "Designed for everyday adventures"',
     'Add a button labeled "Shop now" linking to /collections/all',
     'Add a button labeled "Learn more" linking to /pages/about',
+    'Add a button labeled "View collection" linking to /collections/summer',
+    'Add a CTA labeled "Contact us" linking to /pages/contact',
     "Add an image below the section",
     'Add an image from /files/camp.jpg with alt "Camp essentials"',
-    "Create an image slider with 3 slides",
+    'Add an image from /files/summer.jpg with alt "Summer collection"',
+    "Create an image slider section with 3 slides",
+    "Create a 4-slide image slider",
     "Add another slide",
+    'Add a slide titled "Made for the outdoors"',
     "Add two more cards",
+    'Add a card titled "Our story"',
     'Add a new block titled "Our story"',
     'Insert a paragraph saying "Free delivery this week"',
-    "Add a banner below the section",
+    "Add a banner section below the section",
     'Add a banner above the section with text "Summer sale"',
   ] },
   { title: "Edit content", items: [
     'Change the first button color to red',
+    'Change the first button background color to navy',
     'Change the first heading to "Shop the collection"',
+    'Change the second card heading to "Easy returns"',
     'Change the last card heading to "Made for you"',
     'Change the first button label to "Explore"',
+    'Change the first button link to /collections/new-arrivals',
     'Change the first card description to "Built for every day"',
+    'Change the last slide heading to "Plan your next trip"',
+    'Change the first image alt text to "Camping essentials"',
+    'Change the first heading color to #643ee8',
     'Replace "Old" with "New"',
   ] },
   { title: "Arrange blocks", items: [
     "Duplicate the first card",
+    "Duplicate the second card",
+    "Duplicate the first button",
     "Duplicate the last slide",
     "Remove the last slide",
     "Remove the first card",
+    "Remove the third card",
     "Move the slider above the heading",
     "Move the first card to the bottom",
+    "Move the second card to the top",
+    "Move the first slide to the bottom",
+    "Move the first button below the heading",
   ] },
   { title: "Style and responsive layout", items: [
     "Set desktop padding to 32px and mobile to 16px",
     "Set desktop padding top to 40px",
+    "Set desktop padding left and right to 28px",
     "Set mobile padding to 20px",
+    "Set mobile padding top and bottom to 24px",
     "Set desktop margin bottom to 32px",
     "Set mobile margin to 24px",
     "Set the background color to navy and text color to white",
     "Set background color to #f5f3ff",
     "Set text alignment to center",
+    "Set text alignment to left",
     "Set container width to 1200px and center it",
     "Set container width to 1080px",
+    "Set container to full width",
+    "Set gap to 24px",
+    "Set border radius to 16px",
+    "Set font size to 28px",
   ] },
 ];
 
@@ -673,7 +700,7 @@ function App() {
               <div className="help-commands">
                 <code>Set desktop padding to 32px and mobile to 16px</code>
                 <code>
-                  Add a banner above the section with text "Summer sale"
+                  Add a banner section above the section with text "Summer sale"
                 </code>
                 <code>Change the first button color to red</code>
                 <code>Move the slider above the heading</code>

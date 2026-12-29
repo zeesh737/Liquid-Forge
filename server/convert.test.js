@@ -173,17 +173,22 @@ test("banner commands support both positions and preserve edited cards", () => {
   );
   const command = "Add a banner below the section";
   const below = revise(original, command);
-  assert.ok(below.indexOf('class="lf-promo"') > below.indexOf("</section>"));
+  assert.ok(below.indexOf('class="lf-promo lf-promo-below"') > below.indexOf("</section>"));
   assert.equal(revise(below, command), below);
   const both = revise(
     below,
     'Add a banner above the section with text "Summer sale"',
   );
   const data = schema(both);
-  assert.ok(both.indexOf('class="lf-promo"') < both.indexOf("<section"));
-  assert.equal(data.presets[0].blocks[0].settings.heading, "Summer sale");
-  assert.equal(data.presets[0].blocks[2].settings.heading, "Returns");
-  assert.equal(data.presets[0].blocks[3].type, "lf_banner_below");
+  assert.ok(both.indexOf('class="lf-promo lf-promo-above"') < both.indexOf("<section"));
+  assert.equal(data.presets[0].blocks.length, schema(original).presets[0].blocks.length);
+  assert.equal(
+    data.presets[0].blocks.find((block) => block.settings.heading === "Returns")?.settings.heading,
+    "Returns",
+  );
+  assert.equal(data.presets[0].settings.lf_section_banner_above_heading, "Summer sale");
+  assert.equal(data.presets[0].settings.lf_section_banner_above_enabled, true);
+  assert.equal(data.presets[0].settings.lf_section_banner_below_enabled, true);
   assert.equal(revise(original, "add a banner and do something unknown"), null);
 });
 test("natural component instructions preserve quoted text and keep settings editable", () => {

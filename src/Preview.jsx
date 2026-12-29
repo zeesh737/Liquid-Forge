@@ -2,6 +2,7 @@ import { setupCarousel } from "./carousel.js";
 import { Images } from "./ImagePicker";
 import { enableDrag } from "./drag";
 import { moveBlock } from "./blockOrder";
+import { removeSectionMarkup, reorderSectionMarkup } from "./markers.js";
 import React, { useEffect, useRef, useState } from "react";
 import Settings from "./Settings";
 import {
@@ -35,14 +36,19 @@ function previewDocument(html, files) {
         .forEach((source) => source.remove());
     }
   }
+  const baseRegion = template.content.querySelector('[data-lf-section-key="base"]');
+  const fallbackBase = baseRegion ? "" : ' data-lf-section-key="base"';
   return `<!doctype html><html><head><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data: blob:; base-uri 'none'; form-action 'none'">
  <meta name="referrer" content="no-referrer">
  <style>body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#20202a}*,*::before,*::after{box-sizing:border-box}img{max-width:100%;height:auto}a{color:#5042c0;text-decoration:underline}</style>
- </head><body><div id="shopify-section-preview" class="shopify-section">${template.innerHTML}</div><style>
+ </head><body><div id="shopify-section-preview" class="shopify-section"${fallbackBase}>${template.innerHTML}</div><style>
  [data-lf-block], [data-lf-block] * { cursor:pointer!important }
  [data-lf-block]:hover,[data-lf-block]:focus-visible { outline:2px dashed #7953ed!important; outline-offset:-2px!important }
  [data-lf-block][data-lf-selected] { outline:3px solid #6842e5!important; outline-offset:-3px!important; box-shadow:inset 0 0 0 5px #ffffff99!important }
+ [data-lf-section-settings] { cursor:pointer!important }
+ [data-lf-section-settings]:hover,[data-lf-section-settings]:focus-visible { outline:2px dashed #7953ed!important; outline-offset:-2px!important }
+ [data-lf-section-key][data-lf-section-selected] { outline:3px solid #6842e5!important; outline-offset:-3px!important }
  [data-lf-moving]{opacity:.45!important;outline:3px dashed #6842e5!important}
  </style></body></html>`;
 }
@@ -59,15 +65,26 @@ export default function Preview({
 }) {
   const { files } = React.useContext(Images);
   const [history, setHistory] = useState([]);
-  function save(data) {
+  function save(data, sectionOrder) {
     const json = JSON.stringify(data, null, 2).replaceAll("{%", "\\u007b%");
     setHistory((h) => [...h.slice(-29), code]);
-    update(
-      code.replace(
+    let nextCode = code.replace(
         /{%-?\s*schema\s*-?%}[\s\S]*?{%-?\s*endschema\s*-?%}/,
         () => "{% schema %}\n" + json + "\n{% endschema %}",
-      ),
+      );
+    if (sectionOrder) nextCode = reorderSectionMarkup(nextCode, sectionOrder);
+    update(nextCode);
+  }
+  function removeSection(key, data, sectionOrder) {
+    const json = JSON.stringify(data, null, 2).replaceAll("{%", "\\u007b%");
+    setHistory((h) => [...h.slice(-29), code]);
+    let nextCode = code.replace(
+      /{%-?\s*schema\s*-?%}[\s\S]*?{%-?\s*endschema\s*-?%}/,
+      () => "{% schema %}\n" + json + "\n{% endschema %}",
     );
+    nextCode = removeSectionMarkup(nextCode, key);
+    nextCode = reorderSectionMarkup(nextCode, sectionOrder);
+    update(nextCode);
   }
   const [selection, select] = useState(null);
   const [documentNodes, setDocumentNodes] = useState([]);
@@ -125,9 +142,29 @@ export default function Preview({
           }
           if (!["Enter", " "].includes(event.key)) return;
         }
+        const slideItem = event.target.closest?.("[data-lf-section-item]");
+        if (slideItem) {
+          event.preventDefault();
+          select(`slide:${slideItem.dataset.lfSectionItem}`);
+          edit(true);
+          setExpanded(true);
+          panel.current
+            ?.querySelector(".lf-tree-child-name[aria-expanded=true]")
+            ?.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        const sectionSettings = event.target.closest?.("[data-lf-section-settings]");
         const el = event.target.closest?.("[data-lf-block]");
+        if (sectionSettings && !el) {
+          event.preventDefault();
+          select(`section:${sectionSettings.dataset.lfSectionKey || "base"}`);
+          edit(true);
+          setExpanded(true);
+          panel.current?.querySelector(".lf-tree-parent.is-selected")?.scrollIntoView({ block: "nearest" });
+          return;
+        }
         if (!el) {
-          if (event.type === "click") select(null);
+          if (event.type === "click") select("section:base");
           return;
         }
         event.preventDefault();
@@ -155,22 +192,36 @@ export default function Preview({
     const observers = [];
     for (const documentNode of documentNodes) {
       const active =
-        editing && selection !== null
+        editing && typeof selection === "number" && selection >= 0
           ? documentNode.querySelector('[data-lf-block="' + selection + '"]')
           : null;
+      const activeSection =
+        editing && typeof selection === "string" && selection.startsWith("section:")
+          ? documentNode.querySelector('[data-lf-section-key="' + selection.slice("section:".length) + '"]')
+          : null;
+      const activeSlide =
+        editing && typeof selection === "string" && selection.startsWith("slide:")
+          ? documentNode.querySelector('[data-lf-section-item="' + selection.slice("slide:".length) + '"]')
+          : null;
       documentNode
-        .querySelectorAll("[data-lf-selected]")
-        .forEach((el) => el.removeAttribute("data-lf-selected"));
-      if (!active) continue;
-      active.setAttribute("data-lf-selected", "");
-      if (active.parentElement?.hasAttribute("data-slide-track"))
+        .querySelectorAll("[data-lf-selected],[data-lf-section-selected]")
+        .forEach((el) => {
+          el.removeAttribute("data-lf-selected");
+          el.removeAttribute("data-lf-section-selected");
+        });
+      if (activeSection || activeSlide)
+        (activeSlide || activeSection).setAttribute("data-lf-section-selected", "");
+      const activeTarget = active || activeSlide || activeSection;
+      if (!activeTarget) continue;
+      if (active) active.setAttribute("data-lf-selected", "");
+      if (active?.parentElement?.hasAttribute("data-slide-track"))
         active.dispatchEvent(
           new documentNode.defaultView.Event("shopify:block:select", {
             bubbles: true,
           }),
         );
       const reveal = () => {
-        const rect = active.getBoundingClientRect();
+        const rect = activeTarget.getBoundingClientRect();
         const viewport = documentNode.defaultView?.innerHeight;
         if (rect.bottom > viewport || rect.top < 0)
           documentNode.scrollingElement.scrollTop +=
@@ -335,9 +386,11 @@ export default function Preview({
             mobile={mobile}
             setMobile={setMobile}
             errors={errors}
+            code={code}
             selection={selection}
             select={select}
             save={save}
+            removeSection={removeSection}
             history={history}
             setHistory={setHistory}
             schema={schema}
@@ -408,7 +461,7 @@ export default function Preview({
         </div>
       )}
       <div className="preview-info">
-        Click to edit · Drag the six-dot handles to reorder blocks
+        Click to edit · Drag handles to reorder sections and blocks
       </div>
     </div>
   );

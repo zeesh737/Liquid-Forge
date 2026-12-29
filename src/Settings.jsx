@@ -12,6 +12,9 @@ import {
   Check,
   Download,
   Search,
+  ChevronDown,
+  ChevronRight,
+  GripVertical,
 } from "lucide-react";
 
 function Field({ setting: s, value, onChange, draft, changeDraft }) {
@@ -151,8 +154,10 @@ export default function Settings({
   mobile,
   setMobile,
   errors,
+  code = "",
   schema,
   save,
+  removeSection: removeSectionAction,
   history,
   setHistory,
   update,
@@ -164,9 +169,74 @@ export default function Settings({
   const [textRole, setTextRole] = useState("heading");
   const [drafts, setDrafts] = useState({});
   const [filter, setFilter] = useState("");
+  const [draggingKey, setDraggingKey] = useState(null);
+  const [dropKey, setDropKey] = useState(null);
+  const dragItem = useRef(null);
+  const dragActions = useRef(null);
+  const [expandedSections, setExpandedSections] = useState(() => new Set(["base"]));
+  useEffect(() => {
+    function clearDrag() {
+      dragItem.current = null;
+      setDraggingKey(null);
+      setDropKey(null);
+    }
+    function targetAt(event, selector) {
+      return document.elementFromPoint(event.clientX, event.clientY)?.closest(selector) || null;
+    }
+    function onPointerMove(event) {
+      const item = dragItem.current;
+      if (!item || item.pointerId !== event.pointerId) return;
+      const distance = Math.hypot(event.clientX - item.startX, event.clientY - item.startY);
+      if (!item.active && distance < 5) return;
+      if (!item.active) {
+        item.active = true;
+        setDraggingKey(item.kind === "section" ? `section:${item.key}` : `block:${item.index}`);
+      }
+      event.preventDefault();
+      if (item.kind === "block") {
+        const target = targetAt(event, "[data-lf-drop-block]");
+        const targetIndex = Number(target?.dataset.lfDropBlock);
+        const targetType = target?.dataset.lfBlockType;
+        setDropKey(target && targetType === item.type ? `block:${targetIndex}` : null);
+        return;
+      }
+      const target = targetAt(event, "[data-lf-drop-section]");
+      setDropKey(target ? `section:${target.dataset.lfDropSection}` : null);
+    }
+    function onPointerUp(event) {
+      const item = dragItem.current;
+      if (!item || item.pointerId !== event.pointerId) return;
+      if (item.active) {
+        const actions = dragActions.current;
+        if (item.kind === "section") {
+          const target = targetAt(event, "[data-lf-drop-section]");
+          if (target) actions?.reorderSection(item.key, target.dataset.lfDropSection);
+        } else {
+          const target = targetAt(event, "[data-lf-drop-block]");
+          if (target && target.dataset.lfBlockType === item.type) {
+            actions?.move(item.index, Number(target.dataset.lfDropBlock));
+          }
+        }
+      }
+      clearDrag();
+    }
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", clearDrag);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", clearDrag);
+    };
+  }, []);
   const invalid = Object.values(drafts).some(Boolean);
   useEffect(() => setDrafts({}), [selection]);
-  const blocksTab = selection !== null;
+  const selectedSectionKey = typeof selection === "string" && selection.startsWith("section:")
+    ? selection.slice("section:".length)
+    : null;
+  const selectedSlideNumber = typeof selection === "string" && selection.startsWith("slide:")
+    ? Number(selection.slice("slide:".length))
+    : null;
   const active = useRef(null);
   useEffect(() => {
     if (active.current) active.current.scrollIntoView({ block: "nearest" });
@@ -176,17 +246,93 @@ export default function Settings({
   data.presets ??= [];
   const preset = (data.presets[0] ??= { name: data.name });
   const blocks = preset.blocks ?? [];
+  const rootSettings = data.settings || [];
+  const addedSectionSettings = rootSettings.filter((setting) =>
+    /^(?:lf_section_slider_|lf_slider_slide_|lf_slider_(?:desktop|mobile)_|lf_section_banner_)/.test(setting.id || "") ||
+    /^(?:Image slider|Slider slide \d+|(?:Desktop|Mobile) slider image sizing|Announcement banner · (?:above|below)|(?:Desktop|Mobile) banner image · (?:above|below))$/.test(setting.content || ""),
+  );
+  const sliderSettings = addedSectionSettings.filter((setting) =>
+    /^(?:lf_section_slider_|lf_slider_(?:desktop|mobile)_)/.test(setting.id || "") ||
+    /^(?:Image slider|(?:Desktop|Mobile) slider image sizing)$/.test(setting.content || ""),
+  );
+  const slideNumbers = [...new Set(rootSettings
+    .map((setting) => setting.id?.match(/^lf_slider_slide_(\d+)_/))
+    .filter(Boolean)
+    .map((match) => Number(match[1])))].sort((a, b) => a - b);
+  const sliderSlides = slideNumbers.map((number) => {
+    const prefix = `lf_slider_slide_${number}_`;
+    return {
+      number,
+      name: preset.settings?.[prefix + "heading"] || `Slide ${number}`,
+      settings: addedSectionSettings.filter((setting) =>
+        setting.id?.startsWith(prefix) || setting.content === `Slider slide ${number}`,
+      ),
+    };
+  });
+  const sectionSettings = rootSettings.filter((setting) => !addedSectionSettings.includes(setting));
+  const addedSections = [
+    ...(rootSettings.some((setting) => setting.id === "lf_section_slider_enabled")
+      ? [{ key: "slider", name: "Image slider", settings: sliderSettings, slides: sliderSlides, orderSetting: "lf_section_slider_enabled" }]
+      : []),
+    ...["above", "below"].filter((position) =>
+      rootSettings.some((setting) => setting.id === `lf_section_banner_${position}_enabled`),
+    ).map((position) => ({
+      key: `banner-${position}`,
+      name: `Announcement banner · ${position}`,
+      settings: addedSectionSettings.filter((setting) =>
+        setting.id?.startsWith(`lf_section_banner_${position}_`) ||
+        setting.content?.endsWith(`· ${position}`),
+      ),
+      orderSetting: `lf_section_banner_${position}_enabled`,
+    })),
+  ].sort((a, b) =>
+    rootSettings.findIndex((setting) => setting.id === a.orderSetting) -
+    rootSettings.findIndex((setting) => setting.id === b.orderSetting),
+  );
+  const sections = [
+    ...((code.includes("<!-- liquidforge-base:start -->") ||
+      (!code.includes("<!-- liquidforge-base:removed -->") && !addedSections.length))
+      ? [{ key: "base", name: data.name || "Main section", settings: sectionSettings, blocks }]
+      : []),
+    ...addedSections,
+  ].sort((a, b) => {
+    const marker = (key) => key === "base"
+      ? "<!-- liquidforge-base:start -->"
+      : key === "slider"
+        ? "<!-- liquidforge-section-slider:start -->"
+        : key === "banner-above"
+          ? "{% # forge banner section_banner_above %}"
+          : key === "banner-below"
+            ? "{% # forge banner section_banner_below %}"
+            : "";
+    const first = code.indexOf(marker(a.key));
+    const second = code.indexOf(marker(b.key));
+    if (first >= 0 && second >= 0) return first - second;
+    if (first >= 0) return -1;
+    if (second >= 0) return 1;
+    return 0;
+  });
   const types = (data.blocks || []).filter(
     (t) => t.name && t.type && !t.type.startsWith("@"),
   );
-  const showFilter = !blocksTab && (data.settings?.length || 0) > 8;
-  const query = blocksTab ? "" : filter.trim().toLowerCase();
+  const selectedSection = sections.find((section) => section.key === selectedSectionKey);
+  const activeBlock = typeof selection === "number" ? blocks[selection] : null;
+  const activeBlockType = activeBlock && types.find((type) => type.type === activeBlock.type);
+  const activeSlide = selectedSlideNumber !== null
+    ? sliderSlides.find((slide) => slide.number === selectedSlideNumber)
+    : null;
+  const activeSettingsCount = selectedSection?.settings.length || activeBlockType?.settings.length || activeSlide?.settings.length || 0;
+  const showFilter = activeSettingsCount > 8;
+  const query = filter.trim().toLowerCase();
+  useEffect(() => {
+    const key = selectedSectionKey || (typeof selection === "number" ? "base" : selectedSlideNumber !== null ? "slider" : null);
+    if (key) setExpandedSections((previous) => new Set(previous).add(key));
+  }, [selection, selectedSectionKey, selectedSlideNumber]);
 
   function commit() {
     save(data);
   }
-  function fields(def, target) {
-    const settings = def.settings || [];
+  function fields(def, target, settings = def.settings || []) {
     const roles = ["heading", "description", "link"].filter((role) =>
       settings.some((s) => s.id === "type_" + role + "_desktop_size"),
     );
@@ -333,10 +479,75 @@ export default function Settings({
     select(j);
     commit();
   }
+  function beginPointerDrag(event, item) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    dragItem.current = {
+      ...item,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+    };
+  }
+  function reorderSection(fromKey, toKey) {
+    if (fromKey === toKey) return;
+    const from = sections.findIndex((section) => section.key === fromKey);
+    const to = sections.findIndex((section) => section.key === toKey);
+    if (from < 0 || to < 0) return;
+    const reordered = [...sections];
+    const [section] = reordered.splice(from, 1);
+    reordered.splice(to, 0, section);
+    data.settings = reordered.flatMap((item) => item.settings);
+    setExpandedSections((previous) => {
+      const next = new Set(previous);
+      next.delete(fromKey);
+      return next;
+    });
+    const selectionBelongsToSection =
+      selectedSectionKey === fromKey ||
+      (fromKey === "base" && typeof selection === "number") ||
+      (fromKey === "slider" && selectedSlideNumber !== null);
+    if (selectionBelongsToSection) select(null);
+    save(data, reordered.map((item) => item.key));
+  }
+  function removeSection(section) {
+    const removedIds = section.settings.map((setting) => setting.id).filter(Boolean);
+    data.settings = (data.settings || []).filter((setting) => !section.settings.includes(setting));
+    for (const id of removedIds) delete preset.settings?.[id];
+    if (section.key === "base") {
+      delete data.blocks;
+      delete preset.blocks;
+      delete data.max_blocks;
+    }
+    const remaining = sections.filter((item) => item.key !== section.key);
+    setExpandedSections((previous) => {
+      const next = new Set(previous);
+      next.delete(section.key);
+      return next;
+    });
+    select(null);
+    removeSectionAction(section.key, data, remaining.map((item) => item.key));
+  }
+  function toggleSection(section) {
+    const isExpanded = expandedSections.has(section.key);
+    if (isExpanded && selectedSectionKey === section.key) {
+      setExpandedSections((previous) => {
+        const next = new Set(previous);
+        next.delete(section.key);
+        return next;
+      });
+      select(null);
+      return;
+    }
+    setExpandedSections((previous) => new Set(previous).add(section.key));
+    select(`section:${section.key}`);
+  }
+  dragActions.current = { reorderSection, move };
   return (
     <div className="lf-panel">
       <div className="lf-heading">
-        <strong>{data.name}</strong>
+        <strong>Sections and blocks</strong>
         <button
           title="Undo last edit"
           aria-label="Undo last edit"
@@ -354,17 +565,6 @@ export default function Settings({
           <Undo2 size={15} />
         </button>
       </div>
-      <div className="lf-switch">
-        <button aria-pressed={!blocksTab} onClick={() => select(null)}>
-          Section
-        </button>
-        <button
-          aria-pressed={blocksTab}
-          onClick={() => select(selection ?? -1)}
-        >
-          Blocks ({blocks.length})
-        </button>
-      </div>
       {showFilter && (
         <div className="lf-settings-filter">
           <Search aria-hidden="true" />
@@ -377,103 +577,176 @@ export default function Settings({
           />
         </div>
       )}
-      <div className="lf-scroll" key={String(blocksTab)}>
-        {!blocksTab ? (
-          fields(data, preset)
-        ) : (
-          <>
-            {blocks.map((b, i) => {
-              const t = types.find((x) => x.type === b.type);
-              if (!t) return <p key={i}>{b.type} · Manage in Shopify</p>;
-              const positions = blocks
-                .map((x, j) => (x.type === b.type ? j : -1))
-                .filter((j) => j !== -1);
-              const pos = positions.indexOf(i);
-              const heading =
-                t.settings?.find((s) => s.id === "heading") ??
-                t.settings?.find((s) => s.type === "text");
-              return (
-                <div className="lf-block" key={i}>
-                  <button
-                    ref={selection === i ? active : null}
-                    className="lf-name"
-                    aria-expanded={selection === i}
-                    onClick={() => select(selection === i ? -1 : i)}
-                  >
-                    {i + 1}.{" "}
-                    {b.settings?.[heading?.id] || heading?.default || t.name}
-                  </button>
-                  {selection === i && (
-                    <>
-                      <div className="lf-row lf-block-actions">
-                        <button
-                          title="Move up"
-                          aria-label="Move up"
-                          disabled={!pos}
-                          onClick={() => move(i, positions[pos - 1])}
-                        >
-                          <ArrowUp size={14} />
-                        </button>
-                        <button
-                          title="Move down"
-                          aria-label="Move down"
-                          disabled={pos === positions.length - 1}
-                          onClick={() => move(i, positions[pos + 1])}
-                        >
-                          <ArrowDown size={14} />
-                        </button>
-                        <button
-                          title="Duplicate block"
-                          aria-label="Duplicate block"
-                          disabled={!canAdd(t)}
-                          onClick={() => add(t, i + 1, b)}
-                        >
-                          <Copy size={14} />
-                        </button>
-                        <button
-                          title="Remove block"
-                          aria-label="Remove block"
-                          onClick={() => {
-                            blocks.splice(i, 1);
-                            select(-1);
-                            commit();
-                          }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                      {fields(t, b)}
-                    </>
+      <div className="lf-scroll lf-section-tree">
+        {sections.map((section, sectionIndex) => {
+          const expanded = expandedSections.has(section.key);
+          const sectionSelected = selectedSectionKey === section.key;
+          const sectionBlocks = section.blocks || [];
+          const sectionSlides = section.slides || [];
+          const childCount = sectionBlocks.length || sectionSlides.length;
+          return (
+            <div
+              className={
+                "lf-tree-section" +
+                (expanded ? " is-open" : "") +
+                (draggingKey === `section:${section.key}` ? " is-dragging" : "") +
+                (dropKey === `section:${section.key}` ? " is-drop-target" : "")
+              }
+              key={section.key}
+              data-lf-drop-section={section.key}
+            >
+              <div className="lf-tree-parent-row">
+                <button
+                  ref={sectionSelected ? active : null}
+                  className={"lf-tree-parent" + (sectionSelected ? " is-selected" : "")}
+                  aria-expanded={expanded}
+                  onClick={() => toggleSection(section)}
+                >
+                  {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  <span>{sectionIndex + 1}. {section.name}</span>
+                  {childCount > 0 && (
+                    <small>{childCount} {sectionSlides.length ? "slides" : "blocks"}</small>
                   )}
+                </button>
+                <button
+                  type="button"
+                  className="lf-tree-drag-handle lf-tree-section-handle"
+                  aria-label={`Drag ${section.name} to reorder sections`}
+                  title="Drag to reorder section"
+                  disabled={sections.length < 2}
+                  onPointerDown={(event) => beginPointerDrag(event, { kind: "section", key: section.key })}
+                  onClick={(event) => event.preventDefault()}
+                  onKeyDown={(event) => {
+                    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+                    event.preventDefault();
+                    const target = sections[sectionIndex + (event.key === "ArrowUp" ? -1 : 1)];
+                    if (target) reorderSection(section.key, target.key);
+                  }}
+                >
+                  <GripVertical size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="lf-tree-delete-handle"
+                  aria-label={`Remove ${section.name}`}
+                  title="Remove section"
+                  onClick={() => removeSection(section)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              {expanded && (
+                <div className="lf-tree-children">
+                  {sectionBlocks.map((block, index) => {
+                    const type = types.find((item) => item.type === block.type);
+                    if (!type) return null;
+                    const heading = type.settings?.find((setting) => setting.id === "heading") ||
+                      type.settings?.find((setting) => setting.type === "text");
+                    const positions = blocks
+                      .map((item, itemIndex) => item.type === block.type ? itemIndex : -1)
+                      .filter((itemIndex) => itemIndex !== -1);
+                    const positionIndex = positions.indexOf(index);
+                    const selected = selection === index;
+                    return (
+                      <div
+                        className={
+                          "lf-tree-child" +
+                          (selected ? " is-selected" : "") +
+                          (draggingKey === `block:${index}` ? " is-dragging" : "") +
+                          (dropKey === `block:${index}` ? " is-drop-target" : "")
+                        }
+                        key={`block-${index}`}
+                        data-lf-drop-block={index}
+                        data-lf-block-type={block.type}
+                      >
+                        <div className="lf-tree-child-header">
+                          <button
+                            type="button"
+                            className="lf-tree-drag-handle lf-tree-block-handle"
+                            aria-label={`Drag ${type.name} ${index + 1} to reorder blocks`}
+                            title="Drag to reorder block"
+                            disabled={positions.length < 2}
+                            onPointerDown={(event) => beginPointerDrag(event, { kind: "block", sectionKey: "base", index, type: block.type })}
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => {
+                              if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+                              event.preventDefault();
+                              const target = positions[positionIndex + (event.key === "ArrowUp" ? -1 : 1)];
+                              if (target !== undefined) move(index, target);
+                            }}
+                          >
+                            <GripVertical size={14} />
+                          </button>
+                        <button
+                          ref={selected ? active : null}
+                          className="lf-tree-child-name"
+                          aria-expanded={selected}
+                          onClick={() => select(selected ? null : index)}
+                        >
+                          <span>{index + 1}. {block.settings?.[heading?.id] || heading?.default || type.name}</span>
+                        </button>
+                        </div>
+                        {selected && (
+                          <>
+                            <div className="lf-row lf-block-actions">
+                              <button title="Move up" aria-label="Move up" disabled={!positionIndex} onClick={() => move(index, positions[positionIndex - 1])}><ArrowUp size={14} /></button>
+                              <button title="Move down" aria-label="Move down" disabled={positionIndex === positions.length - 1} onClick={() => move(index, positions[positionIndex + 1])}><ArrowDown size={14} /></button>
+                              <button title="Duplicate block" aria-label="Duplicate block" disabled={!canAdd(type)} onClick={() => add(type, index + 1, block)}><Copy size={14} /></button>
+                              <button title="Remove block" aria-label="Remove block" onClick={() => { blocks.splice(index, 1); select(null); commit(); }}><Trash2 size={14} /></button>
+                            </div>
+                            {fields(type, block)}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {sectionSlides.map((slide) => {
+                    const selected = selectedSlideNumber === slide.number;
+                    return (
+                      <div className={"lf-tree-child" + (selected ? " is-selected" : "")} key={`slide-${slide.number}`}>
+                        <button
+                          ref={selected ? active : null}
+                          className="lf-tree-child-name"
+                          aria-expanded={selected}
+                          onClick={() => select(selected ? null : `slide:${slide.number}`)}
+                        >
+                          <span>{slide.number}. {slide.name}</span>
+                        </button>
+                        {selected && fields({ settings: slide.settings }, preset, slide.settings)}
+                      </div>
+                    );
+                  })}
+                  {section.key === "base" && types.map((type) => (
+                    <button
+                      key={type.type}
+                      className="lf-add"
+                      disabled={!canAdd(type)}
+                      onClick={() => add(type, blocks.findLastIndex((block) => block.type === type.type) < 0 ? blocks.length : blocks.findLastIndex((block) => block.type === type.type) + 1)}
+                    >
+                      <Plus size={15} /> Add {type.name}
+                    </button>
+                  ))}
+                  {sectionSelected && (
+                    <div className="lf-tree-section-settings">
+                      <h4>Section settings</h4>
+                      {fields({ ...data, settings: section.settings }, preset, section.settings)}
+                    </div>
+                  )}
+                  {sectionBlocks.length === 0 && sectionSlides.length === 0 && !sectionSelected && (
+                    <small className="lf-tree-empty">No blocks in this section.</small>
+                  )}
+                  <button
+                    type="button"
+                    className="lf-remove-section"
+                    onClick={() => removeSection(section)}
+                  >
+                    <Trash2 size={14} /> Remove section
+                  </button>
                 </div>
-              );
-            })}
-            {!types.length && (
-              <p>
-                No block types in this section. Repeated elements in the source
-                create blocks.
-              </p>
-            )}
-            {types.map((t) => (
-              <button
-                key={t.type}
-                className="lf-add"
-                disabled={!canAdd(t)}
-                onClick={() =>
-                  add(
-                    t,
-                    blocks.findLastIndex((b) => b.type === t.type) < 0
-                      ? blocks.length
-                      : blocks.findLastIndex((b) => b.type === t.type) + 1,
-                  )
-                }
-              >
-                <Plus size={15} />
-                Add {t.name}
-              </button>
-            ))}
-          </>
-        )}
+              )}
+            </div>
+          );
+        })}
       </div>
       <div className="lf-footer">
         <small className={invalid || errors.length ? "lf-error" : ""}>

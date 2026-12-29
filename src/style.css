@@ -1832,6 +1832,238 @@ body:has(.compare-modal) { overflow: hidden; }
   border-color: var(--purple);
 }
 
+.lf-section-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lf-tree-section {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease);
+}
+
+.lf-tree-section.is-open {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.lf-tree-parent-row {
+  display: flex;
+  align-items: stretch;
+  margin: 2px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--paper);
+  transition: background-color 0.16s var(--ease);
+}
+
+.lf-tree-section.is-open .lf-tree-parent-row {
+  background: var(--soft);
+}
+
+.lf-panel .lf-tree-drag-handle {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted-2);
+  cursor: grab;
+  background: transparent;
+  touch-action: none;
+}
+
+.lf-panel .lf-tree-drag-handle:hover:not(:disabled) {
+  color: var(--purple);
+  background: rgba(100, 62, 232, 0.06);
+}
+
+.lf-panel .lf-tree-drag-handle:active {
+  cursor: grabbing;
+}
+
+.lf-panel .lf-tree-drag-handle:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.lf-panel .lf-tree-delete-handle {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--danger);
+  background: transparent;
+}
+
+.lf-panel .lf-tree-delete-handle:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.lf-panel .lf-tree-parent {
+  flex: 1;
+  width: auto;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  text-align: left;
+  font-weight: 650;
+}
+
+.lf-tree-section.is-open .lf-tree-parent-row > .lf-tree-parent {
+  background: transparent;
+  color: var(--purple);
+}
+
+.lf-panel .lf-tree-parent:hover:not(:disabled) {
+  background: rgba(100, 62, 232, 0.06);
+}
+
+.lf-tree-parent > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.lf-tree-parent > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lf-tree-parent > small {
+  margin: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.lf-tree-parent[aria-expanded="true"],
+.lf-tree-parent.is-selected {
+  color: var(--purple);
+}
+
+.lf-tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 10px 12px 22px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.lf-tree-child {
+  position: relative;
+  margin: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--paper);
+  transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.lf-tree-child-header {
+  display: flex;
+  align-items: center;
+}
+
+.lf-panel .lf-tree-block-handle {
+  flex-basis: 24px;
+  width: 24px;
+  height: 34px;
+}
+
+.lf-panel .lf-tree-child-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.lf-tree-child.is-selected {
+  border-color: var(--purple);
+  border-left-color: var(--purple);
+  background: var(--purple-soft);
+  box-shadow: 0 0 0 2px var(--purple-ring);
+}
+
+.lf-panel .lf-tree-child-name {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 8px;
+  text-align: left;
+  font-weight: 570;
+}
+
+.lf-tree-child.is-selected .lf-tree-child-name {
+  color: var(--purple);
+}
+
+.lf-tree-section.is-dragging,
+.lf-tree-child.is-dragging {
+  opacity: 0.45;
+}
+
+.lf-tree-section.is-drop-target,
+.lf-tree-child.is-drop-target {
+  outline: 2px dashed var(--purple);
+  outline-offset: 2px;
+}
+
+.lf-tree-section-settings {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.lf-tree-section-settings h4 {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.lf-panel .lf-remove-section {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 14px;
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+  background: var(--danger-bg);
+  font-weight: 620;
+}
+
+.lf-panel .lf-remove-section:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.lf-tree-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
 .lf-block {
   border: 1px solid var(--line);
   border-radius: 10px;
