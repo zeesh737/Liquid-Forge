@@ -286,6 +286,8 @@ export function SiteFooter() {
             </span>
             LiquidForge
           </a>
+          <span className="footer-kicker"><span aria-hidden="true" /> BROWSER-LOCAL SHOPIFY TOOL</span>
+          <p className="footer-description">Turn markup into theme-ready sections.</p>
           <span className="footer-credit">Built by Zeeshan Khan</span>
         </div>
         <address className="footer-actions">
@@ -340,6 +342,8 @@ export function SiteFooter() {
             <a href="/about/">About LiquidForge</a>
           </div>
           <button
+            aria-label="Back to top"
+            title="Back to top"
             onClick={() => {
               document
                 .querySelector("header .site-nav-link")
@@ -352,7 +356,7 @@ export function SiteFooter() {
               });
             }}
           >
-            Back to top <ArrowUp size={15} />
+            <ArrowUp size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
