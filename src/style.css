@@ -2781,7 +2781,7 @@ header { position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:
 @media(prefers-reduced-motion:reduce){.app .generate-hint{animation:none;outline:2px solid var(--purple-ring);outline-offset:3px}}
 
 /* About page visual system */
-.about-page { padding-top: clamp(24px, 4vw, 48px); padding-bottom: clamp(36px, 5vw, 64px); }
+.about-page { padding-top: clamp(24px, 4vw, 48px); padding-bottom: clamp(24px, 3vw, 36px); }
 .about-intro-panel { position: relative; isolation: isolate; overflow: hidden; margin-bottom: 26px; padding: clamp(30px, 5vw, 58px); border: 1px solid rgba(200,179,255,.2); border-radius: 26px; color: #fff; background: linear-gradient(125deg,#191327 0%,#211631 58%,#2a1944 100%); box-shadow: 0 26px 70px rgba(32,16,58,.18),inset 0 1px rgba(255,255,255,.06); }
 .about-intro-panel::before { content:""; position:absolute; z-index:-1; inset:0; background:radial-gradient(ellipse at 88% 10%,rgba(142,100,255,.25),transparent 42%),radial-gradient(rgba(255,255,255,.055) 1px,transparent 1px) 0 0 / 25px 25px; pointer-events:none; }
 .about-intro-panel .about-eyebrow { margin:0; color:#eee6ff; border-color:rgba(205,185,255,.28); background:rgba(178,147,255,.12); }
