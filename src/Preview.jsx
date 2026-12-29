@@ -10,6 +10,8 @@ import {
   Smartphone,
   Maximize2,
   Minimize2,
+  Columns2,
+  X,
 } from "lucide-react";
 
 function previewDocument(html, files) {
@@ -68,16 +70,23 @@ export default function Preview({
     );
   }
   const [selection, select] = useState(null);
-  const [documentNode, setDocumentNode] = useState(null);
-  const frame = useRef(null);
+  const [documentNodes, setDocumentNodes] = useState([]);
+  const frames = useRef([]);
   const [editing, edit] = useState(startEditing);
   function close() {
     select(null);
     edit(false);
     setExpanded(false);
+    setInlineCompare(false);
+    setCompareOpen(false);
   }
   const [mobile, setMobile] = useState(false),
     [expanded, setExpanded] = useState(startEditing);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [inlineCompare, setInlineCompare] = useState(false);
+  const compareFrames = useRef([]);
+  const compareStage = useRef();
+  const [compareBounds, setCompareBounds] = useState({ width: 0, height: 0 });
   const [result, setResult] = useState({}),
     [bounds, setBounds] = useState({ width: 0, height: 0 });
   const panel = useRef(),
@@ -85,103 +94,133 @@ export default function Preview({
 
   // The iframe allows DOM access by the editor, but never runs pasted scripts.
   useEffect(() => {
-    if (!documentNode || !valid || !schema || busy) return;
-    documentNode.querySelectorAll("[data-lf-carousel]").forEach(setupCarousel);
+    if (!documentNodes.length || !valid || !schema || busy) return;
     const data = JSON.parse(schema);
     const blocks = data.presets?.[0]?.blocks || [];
-    const elements = Array.from(
-      documentNode.querySelectorAll("[data-lf-block]"),
-    );
-    for (const el of elements) {
-      const index = Number(el.dataset.lfBlock);
-      const block = blocks[index];
-      if (!block) continue;
-      const type = data.blocks?.find((t) => t.type === block.type);
-      el.tabIndex = 0;
-      el.setAttribute(
-        "aria-label",
-        "Edit " + (type?.name || "block") + " " + (index + 1),
-      );
-    }
-    function pick(event) {
-      if (event.target.closest?.("[data-lf-drag],[data-slide-controls]"))
-        return;
-      if (event.type === "keydown") {
-        if (event.key === "Escape") {
-          close();
+    const cleanups = [];
+    for (const documentNode of documentNodes) {
+      documentNode
+        .querySelectorAll("[data-lf-carousel]")
+        .forEach(setupCarousel);
+      for (const el of Array.from(
+        documentNode.querySelectorAll("[data-lf-block]"),
+      )) {
+        const index = Number(el.dataset.lfBlock);
+        const block = blocks[index];
+        if (!block) continue;
+        const type = data.blocks?.find((t) => t.type === block.type);
+        el.tabIndex = 0;
+        el.setAttribute(
+          "aria-label",
+          "Edit " + (type?.name || "block") + " " + (index + 1),
+        );
+      }
+      function pick(event) {
+        if (event.target.closest?.("[data-lf-drag],[data-slide-controls]"))
+          return;
+        if (event.type === "keydown") {
+          if (event.key === "Escape") {
+            close();
+            return;
+          }
+          if (!["Enter", " "].includes(event.key)) return;
+        }
+        const el = event.target.closest?.("[data-lf-block]");
+        if (!el) {
+          if (event.type === "click") select(null);
           return;
         }
-        if (!["Enter", " "].includes(event.key)) return;
+        event.preventDefault();
+        const index = Number(el.dataset.lfBlock);
+        if (!Number.isInteger(index) || !blocks[index]) return;
+        select(index);
+        edit(true);
+        setExpanded(true);
+        panel.current
+          ?.querySelector(".lf-name[aria-expanded=true]")
+          ?.scrollIntoView({ block: "nearest" });
       }
-      const el = event.target.closest?.("[data-lf-block]");
-      if (!el) {
-        if (event.type === "click") select(null);
-        return;
-      }
-      event.preventDefault();
-      const index = Number(el.dataset.lfBlock);
-      if (!Number.isInteger(index) || !blocks[index]) return;
-      select(index);
-      edit(true);
-      setExpanded(true);
-      panel.current
-        ?.querySelector(".lf-name[aria-expanded=true]")
-        ?.scrollIntoView({ block: "nearest" });
+      documentNode.addEventListener("click", pick, true);
+      documentNode.addEventListener("keydown", pick, true);
+      cleanups.push(() => {
+        documentNode.removeEventListener("click", pick, true);
+        documentNode.removeEventListener("keydown", pick, true);
+      });
     }
-    documentNode.addEventListener("click", pick, true);
-    documentNode.addEventListener("keydown", pick, true);
-    return () => {
-      documentNode.removeEventListener("click", pick, true);
-      documentNode.removeEventListener("keydown", pick, true);
-    };
-  }, [documentNode, valid, schema, busy]);
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [documentNodes, valid, schema, busy]);
 
   useEffect(() => {
-    if (!documentNode) return;
-    const active =
-      editing && selection !== null
-        ? documentNode.querySelector('[data-lf-block="' + selection + '"]')
-        : null;
-    documentNode
-      .querySelectorAll("[data-lf-selected]")
-      .forEach((el) => el.removeAttribute("data-lf-selected"));
-    if (!active) return;
-    active.setAttribute("data-lf-selected", "");
-    if (active.parentElement?.hasAttribute("data-slide-track"))
-      active.dispatchEvent(
-        new documentNode.defaultView.Event("shopify:block:select", {
-          bubbles: true,
-        }),
-      );
-    const reveal = () => {
-      const rect = active.getBoundingClientRect();
-      const viewport = documentNode.defaultView?.innerHeight;
-      if (rect.bottom > viewport || rect.top < 0)
-        documentNode.scrollingElement.scrollTop +=
-          rect.top - Math.max(0, (viewport - rect.height) / 2);
-    };
-    const observer = new ResizeObserver(reveal);
-    observer.observe(documentNode.documentElement);
-    reveal();
-    return () => observer.disconnect();
-  }, [documentNode, selection, editing, mobile, expanded]);
+    if (!documentNodes.length) return;
+    const observers = [];
+    for (const documentNode of documentNodes) {
+      const active =
+        editing && selection !== null
+          ? documentNode.querySelector('[data-lf-block="' + selection + '"]')
+          : null;
+      documentNode
+        .querySelectorAll("[data-lf-selected]")
+        .forEach((el) => el.removeAttribute("data-lf-selected"));
+      if (!active) continue;
+      active.setAttribute("data-lf-selected", "");
+      if (active.parentElement?.hasAttribute("data-slide-track"))
+        active.dispatchEvent(
+          new documentNode.defaultView.Event("shopify:block:select", {
+            bubbles: true,
+          }),
+        );
+      const reveal = () => {
+        const rect = active.getBoundingClientRect();
+        const viewport = documentNode.defaultView?.innerHeight;
+        if (rect.bottom > viewport || rect.top < 0)
+          documentNode.scrollingElement.scrollTop +=
+            rect.top - Math.max(0, (viewport - rect.height) / 2);
+      };
+      const observer = new ResizeObserver(reveal);
+      observer.observe(documentNode.documentElement);
+      observers.push(observer);
+      reveal();
+    }
+    return () => observers.forEach((observer) => observer.disconnect());
+  }, [documentNodes, selection, editing, mobile, expanded]);
 
   const width = mobile ? 390 : 1280;
-  const scale = Math.min(1, bounds.width / width);
-  const zoomPct = Math.round(scale * 100);
+  const scale = Math.min(1, Math.max(0, bounds.width - 44) / (1280 + 390));
+  const singleScale = Math.min(1, bounds.width / width);
+  const compareScale = Math.min(1, Math.max(0, compareBounds.width - 44) / (1280 + 390));
 
   useEffect(() => {
-    if (!documentNode || !valid || !schema || busy || !scale) return;
+    if (!compareStage.current) return;
+    const observer = new ResizeObserver(([entry]) => setCompareBounds(entry.contentRect));
+    observer.observe(compareStage.current);
+    return () => observer.disconnect();
+  }, [compareOpen]);
+
+  useEffect(() => {
+    if (!compareOpen) return;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setCompareOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [compareOpen]);
+
+  useEffect(() => {
+    const dragScale = inlineCompare ? scale : singleScale;
+    if (!documentNodes.length || !valid || !schema || busy || !dragScale) return;
     const data = JSON.parse(schema);
     const blocks = data.presets?.[0]?.blocks || [];
-    return enableDrag(documentNode, blocks, scale, (from, to) => {
-      if (!moveBlock(blocks, from, to)) return;
-      save(data);
-      select(to);
-      edit(true);
-      setExpanded(true);
-    });
-  }, [documentNode, scale, code, schema, busy, valid]);
+    const cleanups = documentNodes.map((documentNode) =>
+      enableDrag(documentNode, blocks, dragScale, (from, to) => {
+        if (!moveBlock(blocks, from, to)) return;
+        save(data);
+        select(to);
+        edit(true);
+        setExpanded(true);
+      }),
+    );
+    return () => cleanups.forEach((cleanup) => cleanup?.());
+  }, [documentNodes, scale, singleScale, inlineCompare, code, schema, busy, valid]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
@@ -203,7 +242,7 @@ export default function Preview({
   useEffect(() => {
     if (busy || !schema) {
       setHistory([]);
-      setDocumentNode(null);
+      setDocumentNodes([]);
       select(null);
       setResult({});
       return;
@@ -244,6 +283,16 @@ export default function Preview({
   return (
     <div ref={panel} className={"preview" + (expanded ? " expanded" : "")}>
       <div className="preview-tools">
+        <button
+          className="compare-toggle"
+          aria-haspopup={expanded ? undefined : "dialog"}
+          aria-expanded={expanded ? inlineCompare : compareOpen}
+          disabled={!result.doc || busy}
+          onClick={() => expanded ? setInlineCompare((value) => !value) : setCompareOpen(true)}
+          title={expanded ? (inlineCompare ? "Show one preview" : "Compare desktop and mobile") : "Compare desktop and mobile previews"}
+        >
+          <Columns2 size={14} /> {expanded && inlineCompare ? "Single view" : "Compare"}
+        </button>
         <div className="device-switch">
           <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
             <Monitor size={14} />
@@ -255,7 +304,7 @@ export default function Preview({
           </button>
         </div>
         <small className="preview-dims">
-          {width}px{zoomPct > 0 && zoomPct < 100 ? ` · ${zoomPct}%` : ""}
+          {expanded && inlineCompare ? "1280px + 390px" : `${width}px${Math.round(singleScale * 100) > 0 && singleScale < 1 ? ` · ${Math.round(singleScale * 100)}%` : ""}`}
         </small>
         <button
           className="lf-toggle"
@@ -298,21 +347,38 @@ export default function Preview({
           />
         )}
         <div className="stage" ref={stage}>
-          {result.doc && scale > 0 ? (
-            <iframe
-              ref={frame}
-              data-device={mobile ? "mobile" : "desktop"}
-              onLoad={() => setDocumentNode(frame.current?.contentDocument)}
-              sandbox="allow-same-origin"
-              referrerPolicy="no-referrer"
-              title="Section preview"
-              srcDoc={result.doc}
-              style={{
-                width,
-                height: Math.max(120, Math.floor(bounds.height / scale)),
-                transform: "translateX(-50%) scale(" + scale + ")",
-              }}
-            />
+          {result.doc && (inlineCompare ? scale > 0 : singleScale > 0) ? (
+            inlineCompare ? (
+              <div className="stage-compare">
+                {[['desktop', 1280], ['mobile', 390]].map(([device, frameWidth], index) => (
+                  <div className="compare-frame" key={device} style={{ width: frameWidth * scale, height: bounds.height - 20 }}>
+                    <b>{device === "desktop" ? <Monitor size={13} /> : <Smartphone size={13} />} {device === "desktop" ? "Desktop" : "Mobile"} · {frameWidth}px</b>
+                    <iframe ref={(node) => { compareFrames.current[index] = node; }} data-device={device} onLoad={(event) => event.currentTarget.contentDocument?.querySelectorAll("[data-lf-carousel]").forEach(setupCarousel)} sandbox="allow-same-origin" referrerPolicy="no-referrer" title={`${device} comparison preview`} srcDoc={result.doc} style={{ width: frameWidth, height: Math.max(120, Math.floor((bounds.height - 30) / scale)), transform: "translateX(-50%) scale(" + scale + ")" }} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <iframe
+                ref={(node) => {
+                  frames.current[0] = node;
+                }}
+                data-device={mobile ? "mobile" : "desktop"}
+                onLoad={() =>
+                  setDocumentNodes(
+                    [frames.current[0]?.contentDocument].filter(Boolean),
+                  )
+                }
+                sandbox="allow-same-origin"
+                referrerPolicy="no-referrer"
+                title="Section preview"
+                srcDoc={result.doc}
+                style={{
+                  width,
+                  height: Math.max(120, Math.floor(bounds.height / singleScale)),
+                  transform: "translateX(-50%) scale(" + singleScale + ")",
+                }}
+              />
+            )
           ) : (
             <span>
               {busy
@@ -324,6 +390,23 @@ export default function Preview({
           )}
         </div>
       </div>
+      {!expanded && compareOpen && result.doc && (
+        <div className="compare-modal" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCompareOpen(false); }}>
+          <section className="compare-dialog" role="dialog" aria-modal="true" aria-label="Compare desktop and mobile previews">
+            <header className="compare-dialog-head"><div><strong>Preview comparison</strong><span>See your section at desktop and mobile sizes</span></div><button type="button" className="compare-close" aria-label="Close comparison" onClick={() => setCompareOpen(false)}><X size={18} /></button></header>
+            <div className="compare-modal-stage" ref={compareStage}>
+              <div className="stage-compare">
+                {[["desktop", 1280], ["mobile", 390]].map(([device, frameWidth], index) => (
+                  <div className="compare-frame" key={device} style={{ width: frameWidth * compareScale, height: compareBounds.height - 34 }}>
+                    <b>{device === "desktop" ? <Monitor size={14} /> : <Smartphone size={14} />} {device === "desktop" ? "Desktop" : "Mobile"} · {frameWidth}px</b>
+                    <iframe ref={(node) => { compareFrames.current[index] = node; }} data-device={device} onLoad={(event) => event.currentTarget.contentDocument?.querySelectorAll("[data-lf-carousel]").forEach(setupCarousel)} sandbox="allow-same-origin" referrerPolicy="no-referrer" title={`${device} comparison preview`} srcDoc={result.doc} style={{ width: frameWidth, height: Math.max(120, Math.floor((compareBounds.height - 40) / Math.max(compareScale, .01))), transform: "translateX(-50%) scale(" + compareScale + ")" }} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
       <div className="preview-info">
         Click to edit · Drag the six-dot handles to reorder blocks
       </div>

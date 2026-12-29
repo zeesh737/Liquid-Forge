@@ -6,6 +6,7 @@ import { htmlError } from "./html";
 import { cleanLiquid } from "./markers";
 import { Images, useImageLibrary } from "./ImagePicker";
 import { validate } from "./validate";
+import { interpretCommand } from "./commandInterpret";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -29,6 +30,8 @@ import {
   FileText,
   AlertCircle,
   Trash2,
+  Maximize,
+  Minimize,
 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-markup-templating";
@@ -204,6 +207,7 @@ function App() {
   const library = useImageLibrary();
   const [form, set] = useState(blank);
   const [tab, T] = useState("html");
+  const [editorExpanded, setEditorExpanded] = useState(false);
   const [view, setView] = useState("liquid");
   const [code, C] = useState("");
   const [busy, B] = useState(false);
@@ -235,6 +239,15 @@ function App() {
   }, [dark]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    if (!editorExpanded) return;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setEditorExpanded(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [editorExpanded]);
 
   useEffect(() => {
     const stopScrollNudge = () => {
@@ -696,7 +709,7 @@ function App() {
                   />
                 </label>
 
-                <div className="editor">
+                <div className={"editor" + (editorExpanded ? " editor-expanded" : "")}>
                   <div className="tabs">
                     {["html", "css", "js"].map((k, i) => (
                       <button
@@ -747,6 +760,16 @@ function App() {
                         <span className="editor-clear-label">Clear</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="editor-expand-btn"
+                      aria-label={editorExpanded ? "Restore editor size" : "Expand code editor"}
+                      title={editorExpanded ? "Restore editor size (Esc)" : "Expand code editor"}
+                      aria-pressed={editorExpanded}
+                      onClick={() => setEditorExpanded((expanded) => !expanded)}
+                    >
+                      {editorExpanded ? <Minimize size={15} /> : <Maximize size={15} />}
+                    </button>
                   </div>
                   <div className="source">
                     <div ref={lines} aria-hidden="true">
@@ -935,6 +958,13 @@ function App() {
                   </button>
                 </div>
 
+                {busy && (
+                  <div className="output-loading" role="status" aria-live="polite">
+                    <LoaderCircle className="spin" size={15} />
+                    <span>Generating section…</span>
+                  </div>
+                )}
+
                 {view === "preview" ? (
                   <Preview
                     startEditing={openSettings.current}
@@ -980,7 +1010,7 @@ function App() {
                   </>
                 ) : (
                   <div className="empty">
-                    <Illustration />
+                    {!busy && <Illustration />}
                     <h3>
                       {busy
                         ? "Generating your section…"
@@ -1019,6 +1049,7 @@ function App() {
               )}
 
               <div className="change-area">
+                {change.trim() && code && <div className="command-interpret" aria-live="polite"><span>Command preview</span><p>{interpretCommand(change)}</p></div>}
                 <div className="note-tools change-tools">
                   <label htmlFor="change-request">Request changes</label>
                   <CommandExamples
