@@ -5,6 +5,7 @@ import { convert } from "./convert.js";
 import { revise } from "./revise.js";
 
 import { validate } from "../src/validate.js";
+import { starters } from "../src/starters.js";
 const html = readFileSync("samples/features.html", "utf8");
 function schema(code) {
   const report = validate(code);
@@ -42,6 +43,20 @@ test("multiple repeated groups stay separate", () => {
   );
   assert.equal(data.blocks.length, 2);
   assert.equal(data.presets[0].blocks.length, 4);
+});
+test("carousel starters expose editable navigation modes and slide blocks", () => {
+  for (const [name, count] of [["Full-width carousel", 3], ["Two-up carousel", 4]]) {
+    const starter = starters.find((item) => item.name === name);
+    const code = convert(starter.form);
+    const data = schema(code);
+    const navigation = data.settings.find((setting) => setting.id === "carousel_navigation");
+    assert.equal(navigation?.type, "select");
+    assert.deepEqual(navigation.options.map((option) => option.value), ["arrows", "pages", "dots"]);
+    assert.equal(data.presets[0].blocks.length, count);
+    assert.match(code, /data-lf-nav="{{ section.settings.carousel_navigation \| escape }}"/);
+    assert.match(code, /data-slide-dots/);
+    assert.match(code, /shopify:section:load/);
+  }
 });
 test("revisions preserve earlier edits and decline unsupported commands", () => {
   const text = revise(

@@ -270,7 +270,16 @@ export function convert({ html, css = "", js = "", name = "" }) {
     for (const k of keys) {
       const v = n.attribs[k] || "";
       if (tag === "img" && ["src", "alt", "srcset"].includes(k)) continue;
-      if (k === "href" || ["title", "placeholder", "aria-label"].includes(k)) {
+      if (k === "data-lf-nav" && field === sectionField) {
+        const id = field("select", "Carousel navigation", [v], {
+          options: [
+            { value: "arrows", label: "Arrows" },
+            { value: "pages", label: "Page number + arrows" },
+            { value: "dots", label: "Dots" },
+          ],
+        });
+        attrs += ' data-lf-nav="' + output(id) + '"';
+      } else if (k === "href" || ["title", "placeholder", "aria-label"].includes(k)) {
         const id = field(
           k === "href" ? "url" : "text",
           k === "href" ? "Link" : k,

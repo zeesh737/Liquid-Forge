@@ -18,6 +18,7 @@ import {
   Sparkles,
   Layers,
 } from "lucide-react";
+import { starterCollections } from "./toolContent.js";
 import "./home.css";
 
 const highlights = [
@@ -98,6 +99,19 @@ const samples = [
   ["Trail essentials", "Ready for the next climb."],
 ];
 
+function TemplateSketch({ visual }) {
+  return (
+    <div className={`template-sketch template-sketch--${visual}`} aria-hidden="true">
+      <div className="template-sketch-top"><span /><span /><span /><i /></div>
+      <div className="template-sketch-body">
+        <div className="template-sketch-copy"><i /><b /><span /><span /></div>
+        <div className="template-sketch-tiles"><i /><i /><i /></div>
+      </div>
+      <div className="template-sketch-bottom"><span /><span /><span /></div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [palette, setPalette] = useState(palettes[0]);
   const [sunrise, replaySunrise] = useState(0);
@@ -137,6 +151,8 @@ export default function Home() {
 
   const [mobilePreview, setMobilePreview] = useState(false);
   const [step, setStep] = useState(0);
+  const [starterGroup, setStarterGroup] = useState(0);
+  const selectedCollection = starterCollections[starterGroup];
 
   const escapedHeading = heading
     .replaceAll("&", "&amp;")
@@ -332,6 +348,45 @@ export default function Home() {
             </div>
           </div>
         ))}
+        </div>
+      </section>
+
+      <section className="home-toolkit" aria-labelledby="home-toolkit-title">
+        <div className="home-toolkit-head">
+          <div>
+            <span className="home-toolkit-eyebrow">THE STARTER GALLERY</span>
+            <h2 id="home-toolkit-title">A head start. Your finishing touches.</h2>
+            <p>Choose a ready-made section or bring your own HTML. Every starter opens as editable code, ready for the live editor.</p>
+          </div>
+          <a href="/generator/">Choose a starter <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+        <div className="home-toolkit-showcase">
+          <div className="home-toolkit-options" role="group" aria-label="Explore starter types">
+            {starterCollections.map((collection, index) => (
+              <button key={collection.label} type="button" aria-pressed={starterGroup === index} onClick={() => setStarterGroup(index)}>
+                <span className="home-toolkit-index">0{index + 1}</span>
+                <span>{collection.label}<small>{collection.templates.length} starters</small></span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <div className="home-toolkit-detail" aria-live="polite">
+            <TemplateSketch visual={selectedCollection.visual} />
+            <div className="home-toolkit-detail-copy">
+              <span>START HERE / {selectedCollection.label.toUpperCase()}</span>
+              <h3>{selectedCollection.title}</h3>
+              <p>{selectedCollection.description}</p>
+              <div className="home-toolkit-tags" aria-label="Included starters">
+                {selectedCollection.templates.map((name) => <span key={name}>{name}</span>)}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="home-toolkit-capabilities" aria-label="What you can customize">
+          <div><Monitor size={18} aria-hidden="true" /><strong>See every viewport</strong><p>Preview desktop and mobile, or compare them side by side.</p></div>
+          <div><SlidersHorizontal size={18} aria-hidden="true" /><strong>Shape the details</strong><p>Edit copy, images, typography, colors, spacing, and carousel controls.</p></div>
+          <div><GripVertical size={18} aria-hidden="true" /><strong>Move things around</strong><p>Click to select, then reorder sections and their blocks visually.</p></div>
+          <div><Download size={18} aria-hidden="true" /><strong>Take it with you</strong><p>Check the schema and download one Liquid file or multiple as a ZIP.</p></div>
         </div>
       </section>
 

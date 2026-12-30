@@ -13,6 +13,9 @@ import {
   Minimize2,
   Columns2,
   X,
+  Copy,
+  Trash2,
+  ChevronRight,
 } from "lucide-react";
 
 export function previewDocument(html, files) {
@@ -37,7 +40,7 @@ export function previewDocument(html, files) {
     }
   }
   const sectionRegions = template.content.querySelector("[data-lf-section-settings]");
-  const fallbackBase = sectionRegions ? "" : ' data-lf-section-key="base"';
+  const fallbackBase = sectionRegions ? "" : ' data-lf-section-settings data-lf-section-key="base"';
   return `<!doctype html><html><head><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data: blob:; base-uri 'none'; form-action 'none'">
  <meta name="referrer" content="no-referrer">
@@ -50,6 +53,7 @@ export function previewDocument(html, files) {
  [data-lf-section-settings]:hover,[data-lf-section-settings]:focus-visible { outline:2px dashed #7953ed!important; outline-offset:-2px!important }
  [data-lf-section-key][data-lf-section-selected] { outline:3px solid #6842e5!important; outline-offset:-3px!important }
  [data-lf-moving]{opacity:.45!important;outline:3px dashed #6842e5!important}
+ [data-lf-source-field]{outline:3px solid #b49aff!important;outline-offset:3px!important}
  </style></body></html>`;
 }
 
@@ -62,6 +66,8 @@ export default function Preview({
   errors,
   update,
   download,
+  sectionName,
+  sourceSelection,
 }) {
   const { files } = React.useContext(Images);
   const [history, setHistory] = useState([]);
@@ -87,6 +93,8 @@ export default function Preview({
     update(nextCode);
   }
   const [selection, select] = useState(null);
+  const [sourceField, setSourceField] = useState(null);
+  const handledSourceToken = useRef(null);
   const [documentNodes, setDocumentNodes] = useState([]);
   const frames = useRef([]);
   const [editing, edit] = useState(startEditing);
@@ -119,6 +127,10 @@ export default function Preview({
       documentNode
         .querySelectorAll("[data-lf-carousel]")
         .forEach(setupCarousel);
+      documentNode.querySelectorAll("[data-lf-section-settings]").forEach((el) => {
+        el.tabIndex = 0;
+        el.setAttribute("aria-label", `Edit ${el.dataset.lfSectionKey === "base" ? "main" : el.dataset.lfSectionKey || "current"} section`);
+      });
       for (const el of Array.from(
         documentNode.querySelectorAll("[data-lf-block]"),
       )) {
@@ -147,6 +159,7 @@ export default function Preview({
         if (sectionSettings && !el) {
           event.preventDefault();
           select(`section:${sectionSettings.dataset.lfSectionKey || "base"}`);
+          setSourceField(null);
           edit(true);
           setExpanded(true);
           panel.current?.querySelector(".lf-tree-parent.is-selected")?.scrollIntoView({ block: "nearest" });
@@ -160,6 +173,7 @@ export default function Preview({
         const index = Number(el.dataset.lfBlock);
         if (!Number.isInteger(index) || !blocks[index]) return;
         select(index);
+        setSourceField(event.target.closest?.("img,svg") ? "image" : event.target.closest?.("a") ? "link_text" : event.target.closest?.("h1,h2,h3,h4,h5,h6") ? "heading" : event.target.closest?.("p") ? "description" : null);
         edit(true);
         setExpanded(true);
         panel.current
@@ -177,6 +191,19 @@ export default function Preview({
   }, [documentNodes, valid, schema, busy]);
 
   useEffect(() => {
+    if (!sourceSelection || !valid || !schema || handledSourceToken.current === sourceSelection.token) return;
+    handledSourceToken.current = sourceSelection.token;
+    const data = JSON.parse(schema);
+    const blocks = data.presets?.[0]?.blocks || [];
+    let index = blocks.findIndex((block) => block.settings?.heading && sourceSelection.text.includes(block.settings.heading));
+    if (index < 0 && sourceSelection.ordinal >= 0) index = sourceSelection.ordinal;
+    select(index >= 0 && index < blocks.length ? index : "section:base");
+    setSourceField(sourceSelection.field);
+    edit(true);
+    setExpanded(true);
+  }, [sourceSelection, valid, schema]);
+
+  useEffect(() => {
     if (!documentNodes.length) return;
     const observers = [];
     for (const documentNode of documentNodes) {
@@ -189,15 +216,20 @@ export default function Preview({
           ? documentNode.querySelector('[data-lf-section-key="' + selection.slice("section:".length) + '"]')
           : null;
       documentNode
-        .querySelectorAll("[data-lf-selected],[data-lf-section-selected]")
+        .querySelectorAll("[data-lf-selected],[data-lf-section-selected],[data-lf-source-field]")
         .forEach((el) => {
           el.removeAttribute("data-lf-selected");
           el.removeAttribute("data-lf-section-selected");
+          el.removeAttribute("data-lf-source-field");
         });
       if (activeSection) activeSection.setAttribute("data-lf-section-selected", "");
       const activeTarget = active || activeSection;
       if (!activeTarget) continue;
       if (active) active.setAttribute("data-lf-selected", "");
+      if (sourceField) {
+        const selector = sourceField === "image" ? "img,svg" : sourceField === "link_text" ? "a" : sourceField === "heading" ? "h1,h2,h3,h4,h5,h6" : "p";
+        (activeTarget.querySelector(selector) || activeTarget).setAttribute("data-lf-source-field", "");
+      }
       if (active?.parentElement?.hasAttribute("data-slide-track"))
         active.dispatchEvent(
           new documentNode.defaultView.Event("shopify:block:select", {
@@ -217,7 +249,7 @@ export default function Preview({
       reveal();
     }
     return () => observers.forEach((observer) => observer.disconnect());
-  }, [documentNodes, selection, editing, mobile, expanded]);
+  }, [documentNodes, selection, sourceField, editing, mobile, expanded]);
 
   const width = mobile ? 390 : 1280;
   const scale = Math.min(1, Math.max(0, bounds.width - 44) / (1280 + 390));
@@ -315,6 +347,35 @@ export default function Preview({
     };
   }, [code, schema, busy, files]);
 
+  const selectionData = valid && schema ? JSON.parse(schema) : null;
+  const selectedBlock = typeof selection === "number" ? selectionData?.presets?.[0]?.blocks?.[selection] : null;
+  const selectedDefinition = selectedBlock && selectionData?.blocks?.find((item) => item.type === selectedBlock.type);
+  const selectedSectionKey = typeof selection === "string" ? selection.slice("section:".length) : "base";
+  const selectedSectionName = selectedBlock?.type === "lf_section_slider_slide" || selectedSectionKey === "slider" ? "Image slider"
+    : selectedSectionKey.startsWith("banner-") ? `Announcement banner · ${selectedSectionKey.slice(7)}`
+      : selectedSectionKey.startsWith("lf_s_") ? "Added section"
+        : sectionName || selectionData?.name || "Section";
+  const selectedBlockName = selectedBlock?.settings?.heading || selectedDefinition?.name || "Block";
+  const canDuplicateSelected = !!selectedBlock && !!selectionData &&
+    selectionData.presets[0].blocks.length < (selectionData.max_blocks || 50) &&
+    selectionData.presets[0].blocks.filter((block) => block.type === selectedBlock.type).length < (selectedDefinition?.limit || 50);
+  function duplicateSelectedBlock() {
+    if (!selectedBlock || !selectionData) return;
+    const preset = selectionData.presets[0];
+    const count = preset.blocks.filter((block) => block.type === selectedBlock.type).length;
+    if (preset.blocks.length >= (selectionData.max_blocks || 50) || (selectedDefinition?.limit && count >= selectedDefinition.limit)) return;
+    preset.blocks.splice(selection + 1, 0, structuredClone(selectedBlock));
+    save(selectionData);
+    select(selection + 1);
+  }
+  function removeSelectedBlock() {
+    if (!selectedBlock || !selectionData) return;
+    selectionData.presets[0].blocks.splice(selection, 1);
+    save(selectionData);
+    select(null);
+    setSourceField(null);
+  }
+
   return (
     <div ref={panel} className={"preview" + (expanded ? " expanded" : "")}>
       <div className="preview-tools">
@@ -364,6 +425,19 @@ export default function Preview({
           {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
         </button>
       </div>
+      {editing && selection !== null && (
+        <div className="preview-selection-bar" aria-label="Selected preview element">
+          <div className="preview-selection-path">
+            <span>{selectedSectionName}</span>
+            {selectedBlock && <><ChevronRight size={13} aria-hidden="true" /><strong>{selectedBlockName}</strong></>}
+            {sourceField && <><ChevronRight size={13} aria-hidden="true" /><strong>{sourceField === "link_text" ? "Link" : sourceField[0].toUpperCase() + sourceField.slice(1)}</strong></>}
+          </div>
+          {selectedBlock && <div className="preview-selection-actions">
+            <button type="button" onClick={duplicateSelectedBlock} disabled={!canDuplicateSelected} aria-label={`Duplicate ${selectedBlockName}`} title="Duplicate block"><Copy size={14} /></button>
+            <button type="button" onClick={removeSelectedBlock} aria-label={`Remove ${selectedBlockName}`} title="Remove block"><Trash2 size={14} /></button>
+          </div>}
+        </div>
+      )}
       <div className="lf-workspace">
         {editing && schema && (
           <Settings
@@ -372,6 +446,7 @@ export default function Preview({
             errors={errors}
             code={code}
             selection={selection}
+            focusField={sourceField}
             select={select}
             save={save}
             removeSection={removeSection}

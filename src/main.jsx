@@ -9,6 +9,8 @@ import { Images, useImageLibrary } from "./ImagePicker";
 import { validate } from "./validate";
 import { interpretCommand } from "./commandInterpret";
 import { createZip } from "./zip";
+import { starters } from "./starters";
+import { pickSourceElement } from "./sourceSelection";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
@@ -330,6 +332,10 @@ function App() {
   const generateButton = useRef(null);
   const scrollNudgeFrame = useRef(0);
   const help = useRef();
+  const starterGallery = useRef();
+  const [sourceSelection, setSourceSelection] = useState(null);
+  const sourcePickId = useRef(0);
+  const generatedHtml = useRef({});
   const lines = useRef();
   const outputPane = useRef();
 
@@ -595,6 +601,9 @@ function App() {
   }
 
   function reset(data, msg, clearWorkspace = false) {
+    setSourceSelection(null);
+    if (clearWorkspace) generatedHtml.current = {};
+    else delete generatedHtml.current[activeSectionId];
     library.clear();
     setCleared({});
     attempt(false);
@@ -619,6 +628,7 @@ function App() {
   }
 
   async function run(edit = false) {
+    if (!edit) setSourceSelection(null);
     attempt(true);
     if (!edit && (!form.html.trim() || problem)) {
       T("html");
@@ -683,6 +693,7 @@ function App() {
           .replace(/```$/, "")
           .trim();
       C(complete);
+      if (!edit) generatedHtml.current[activeSectionId] = form.html;
       if (edit && targetSection) {
         setSections((current) =>
           current.map((section) =>
@@ -913,6 +924,16 @@ function App() {
           </div>
         </dialog>
 
+        <dialog ref={starterGallery} className="starter-dialog" aria-label="Starter gallery" onClick={(event) => { if (event.target === starterGallery.current) starterGallery.current.close(); }}>
+          <div className="starter-dialog-inner">
+            <div className="starter-dialog-head"><div><span>START WITH A SECTION</span><h2>Choose a starting point</h2><p>Load editable HTML and CSS, then shape it in the generator.</p></div><button type="button" aria-label="Close starter gallery" onClick={() => starterGallery.current.close()}><X size={18}/></button></div>
+            <div className="starter-grid">
+              <button type="button" className="starter-card" onClick={() => { reset(example, "Store benefits example loaded"); starterGallery.current.close(); }}><span className="starter-card-art">✧</span><strong>Store benefits</strong><small>The familiar example with editable cards and icons.</small><span>Use example <ChevronRight size={14}/></span></button>
+              {starters.map((starter) => <button type="button" className="starter-card" key={starter.name} onClick={() => { reset(starter.form, `${starter.name} example loaded`); starterGallery.current.close(); }}><span className="starter-card-art">{starter.icon}</span><strong>{starter.name}</strong><small>{starter.description}</small><span>Use example <ChevronRight size={14}/></span></button>)}
+            </div>
+          </div>
+        </dialog>
+
         {!about && !generator && <Home />}
         {about && <About />}
 
@@ -925,6 +946,15 @@ function App() {
               </p>
             </div>
             <div className="gen-actions">
+              <button type="button" className="outline" disabled={busy} onClick={() => starterGallery.current.showModal()}><Sparkles size={15}/> Starter gallery</button>
+              <button
+                disabled={busy}
+                className="outline"
+                onClick={() => reset(example, "Store benefits example loaded")}
+              >
+                <FileCode2 size={16} />
+                Load example
+              </button>
               <button
                 className="btn-secondary"
                 disabled={busy}
@@ -941,14 +971,6 @@ function App() {
               >
                 <Plus size={15} />
                 Build another section
-              </button>
-              <button
-                disabled={busy}
-                className="outline"
-                onClick={() => reset(example, "Store benefits example loaded")}
-              >
-                <FileCode2 size={16} />
-                Load example
               </button>
             </div>
           </section>
@@ -1147,6 +1169,19 @@ function App() {
                       wrap="off"
                       spellCheck={false}
                       {...field(tab)}
+                      onClick={(event) => {
+                        if (tab !== "html" || !report.editable || !code) return;
+                        if (generatedHtml.current[activeSectionId] !== form.html) {
+                          notify("Regenerate this section to link edited HTML with the preview");
+                          return;
+                        }
+                        const picked = pickSourceElement(form.html, event.currentTarget.selectionStart);
+                        if (!picked) return;
+                        setSourceSelection({ ...picked, token: ++sourcePickId.current });
+                        openSettings.current = true;
+                        setViewAllSections(false);
+                        setView("preview");
+                      }}
                       onKeyDown={handleEditorKeyDown}
                       onScroll={(e) => {
                         if (lines.current)
@@ -1337,6 +1372,8 @@ function App() {
                       valid={report.editable}
                       errors={report.errors}
                       busy={busy}
+                      sectionName={form.name}
+                      sourceSelection={sourceSelection}
                     />
                   )
                 ) : code ? (

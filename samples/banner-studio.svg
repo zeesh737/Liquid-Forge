@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" role="img" aria-label="Illustrated design studio still life">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#93867e"/><stop offset=".5" stop-color="#5b554f"/><stop offset="1" stop-color="#302b2d"/></linearGradient>
+    <linearGradient id="stone" x2="1" y2="1"><stop stop-color="#f4e7d4"/><stop offset="1" stop-color="#af9d8e"/></linearGradient>
+    <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff1bb"/><stop offset=".45" stop-color="#d5a95d"/><stop offset="1" stop-color="#815438"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#e9d9c0" stop-opacity=".7"/><stop offset="1" stop-color="#e9d9c0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="900" height="800" fill="url(#bg)"/>
+  <ellipse cx="530" cy="250" rx="380" ry="300" fill="url(#light)"/>
+  <path d="M-50 265c210-90 370-25 470 130 88 137 212 168 530 80v360H-50Z" fill="#2d292b" opacity=".42"/>
+  <path d="M-45 370c155-89 295-79 432 58 128 128 332 107 575-31" fill="none" stroke="#e9ddd0" stroke-width="120" opacity=".18"/>
+  <g transform="rotate(-13 560 490)">
+    <rect x="238" y="300" width="630" height="370" rx="16" fill="#28282a"/>
+    <rect x="255" y="316" width="596" height="338" rx="8" fill="url(#stone)"/>
+    <path d="M255 445h596M455 316v338M650 316v338" stroke="#ac9a88" opacity=".45" stroke-width="3"/>
+  </g>
+  <ellipse cx="450" cy="450" rx="78" ry="49" fill="none" stroke="url(#gold)" stroke-width="21" transform="rotate(-13 450 450)"/>
+  <path d="m440 390 33-72 44 72-37 30Z" fill="#f6fbff" stroke="url(#gold)" stroke-width="11"/>
+  <ellipse cx="688" cy="400" rx="49" ry="36" fill="none" stroke="url(#gold)" stroke-width="13" transform="rotate(-13 688 400)"/>
+  <ellipse cx="570" cy="575" rx="58" ry="28" fill="none" stroke="url(#gold)" stroke-width="14" transform="rotate(-13 570 575)"/>
+  <circle cx="325" cy="535" r="16" fill="#fff5df"/><circle cx="348" cy="550" r="11" fill="#fff5df"/>
+</svg>

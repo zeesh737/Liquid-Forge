@@ -1,4 +1,5 @@
 import "./footer.css";
+import "./about-workspace.css";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Layers,
@@ -17,7 +18,12 @@ import {
   ShieldCheck,
   Blocks,
   Sparkles,
+  Monitor,
+  SlidersHorizontal,
+  GripVertical,
+  Download,
 } from "lucide-react";
+import { starterCollections } from "./toolContent.js";
 
 const themes = [
   { name: "Paper", bg: "#ffffff", ink: "#171928", sub: "#60687d" },
@@ -195,6 +201,37 @@ export function About() {
         </div>
       </div>
 
+      <section className="about-workspace" aria-labelledby="about-workspace-title">
+        <div className="about-workspace-heading">
+          <span>THE LIQUIDFORGE WORKSPACE</span>
+          <h2 id="about-workspace-title">Start with a layout. Make every detail yours.</h2>
+          <p>Use a starter as a working example, or paste your own section HTML. The same editor lets you shape the content, layout, and exported Shopify settings.</p>
+        </div>
+        <div className="about-workspace-grid">
+          <div className="about-starter-library">
+            <div className="about-workspace-card-title"><Layers size={20} aria-hidden="true" /><div><h3>Starter templates</h3><p>Choose a direction, then replace the sample content.</p></div></div>
+            <div className="about-starter-list">
+              {starterCollections.map((collection) => (
+                <div key={collection.label}>
+                  <strong>{collection.label}</strong>
+                  <p>{collection.templates.join(" · ")}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="about-editor-map">
+            <div className="about-workspace-card-title"><SlidersHorizontal size={20} aria-hidden="true" /><div><h3>What you can do in the editor</h3><p>Watch edits update the section before you export.</p></div></div>
+            <div className="about-editor-list">
+              <div><Monitor size={17} aria-hidden="true" /><span><strong>Preview your layout</strong><small>Switch between desktop and mobile or compare both side by side. Click an element to find its settings.</small></span></div>
+              <div><SlidersHorizontal size={17} aria-hidden="true" /><span><strong>Customize the design</strong><small>Change text, links, images, type, color, spacing, and responsive styles. Choose arrows, page number, or dots for carousel navigation.</small></span></div>
+              <div><GripVertical size={17} aria-hidden="true" /><span><strong>Organize the content</strong><small>Reorder blocks and sections, add more sections to your workspace, or use built-in follow-up commands.</small></span></div>
+              <div><Download size={17} aria-hidden="true" /><span><strong>Export with checks</strong><small>Review schema and URL validation, then download a .liquid file or a ZIP of separate sections.</small></span></div>
+            </div>
+          </div>
+        </div>
+        <div className="about-workspace-end"><span><Sparkles size={16} aria-hidden="true" /> No AI model or API key required for starter templates and built-in commands.</span><a href="/generator/">Explore the generator <ArrowRight size={16} aria-hidden="true" /></a></div>
+      </section>
+
       <PreviewDemo />
 
       <div className="about-guides">
@@ -204,8 +241,8 @@ export function About() {
             <Plus aria-hidden="true" size={18} />
           </summary>
           <p>
-            Paste your HTML with optional CSS and JavaScript, or load the Store
-            benefits example. LiquidForge maps content and styles to settings
+            Paste your HTML with optional CSS and JavaScript, or choose a starter
+            template. LiquidForge maps content and styles to settings
             and turns matching repeated elements into blocks. Built-in rules
             handle commands like “duplicate the first card” and “set mobile
             padding to 16px”.

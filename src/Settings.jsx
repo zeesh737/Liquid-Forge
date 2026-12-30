@@ -165,6 +165,7 @@ export default function Settings({
   done,
   selection,
   select,
+  focusField,
 }) {
   const [textRole, setTextRole] = useState("heading");
   const [drafts, setDrafts] = useState({});
@@ -235,9 +236,25 @@ export default function Settings({
     ? selection.slice("section:".length)
     : null;
   const active = useRef(null);
+  const panelRoot = useRef(null);
   useEffect(() => {
     if (active.current) active.current.scrollIntoView({ block: "nearest" });
   }, [selection]);
+  useEffect(() => {
+    if (!focusField || selection === null) return;
+    const frame = requestAnimationFrame(() => {
+      const scope = panelRoot.current?.querySelector(".lf-tree-child.is-selected") || panelRoot.current?.querySelector(".lf-tree-section.is-open .lf-tree-section-settings");
+      if (!scope) return;
+      const matching = [...scope.querySelectorAll("label")].find((label) => {
+        const name = label.querySelector("input,textarea,select")?.getAttribute("aria-label")?.toLowerCase() || label.textContent.toLowerCase();
+        return focusField === "link_text" ? /link text|link label/.test(name) : name.includes(focusField);
+      });
+      const control = focusField === "image" ? scope.querySelector("button[aria-label*='image'], button[aria-label*='Image']") : matching?.querySelector("input,textarea,select");
+      control?.scrollIntoView({ block: "nearest" });
+      control?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selection, focusField]);
 
   const data = JSON.parse(schema);
   data.presets ??= [];
@@ -571,7 +588,7 @@ export default function Settings({
   }
   dragActions.current = { reorderSection, move };
   return (
-    <div className="lf-panel">
+    <div className="lf-panel" ref={panelRoot}>
       <div className="lf-heading">
         <strong>Sections and blocks</strong>
         <button
@@ -625,18 +642,20 @@ export default function Settings({
                   ref={sectionSelected ? active : null}
                   className={"lf-tree-parent" + (sectionSelected ? " is-selected" : "")}
                   aria-expanded={expanded}
+                  aria-label={`${sectionIndex + 1}. ${section.name}${childCount ? `, ${childCount} ${section.key === "slider" ? "slides" : "blocks"}` : ""}`}
                   onClick={() => toggleSection(section)}
                 >
                   {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                   <span>{sectionIndex + 1}. {section.name}</span>
                   {childCount > 0 && (
-                    <small>{childCount} {section.key === "slider" ? "slides" : "blocks"}</small>
+                    <small title={`${childCount} ${section.key === "slider" ? "slides" : "blocks"}`}>{childCount}</small>
                   )}
                 </button>
                 <button
                   type="button"
                   className="lf-tree-drag-handle lf-tree-section-handle"
                   aria-label={`Drag ${section.name} to reorder sections`}
+                  aria-description="Use the up and down arrow keys to reorder"
                   title="Drag to reorder section"
                   disabled={sections.length < 2}
                   onPointerDown={(event) => beginPointerDrag(event, { kind: "section", key: section.key })}
@@ -667,6 +686,11 @@ export default function Settings({
                     if (!type) return null;
                     const heading = type.settings?.find((setting) => setting.id === "heading") ||
                       type.settings?.find((setting) => setting.type === "text");
+                    const fullName = block.settings?.[heading?.id] || heading?.default || type.name;
+                    const author = /quote|testimonial/i.test(`${type.type} ${type.name}`)
+                      ? block.settings?.description?.replace(/^[\s—–-]+/, "").trim()
+                      : "";
+                    const compactName = author ? `Quote · ${author}` : fullName;
                     const positions = blocks
                       .map((item, itemIndex) => item.type === block.type ? itemIndex : -1)
                       .filter((itemIndex) => itemIndex !== -1);
@@ -689,6 +713,7 @@ export default function Settings({
                             type="button"
                             className="lf-tree-drag-handle lf-tree-block-handle"
                             aria-label={`Drag ${type.name} ${childIndex + 1} to reorder blocks`}
+                            aria-description="Use the up and down arrow keys to reorder"
                             title="Drag to reorder block"
                             disabled={positions.length < 2}
                             onPointerDown={(event) => beginPointerDrag(event, { kind: "block", sectionKey: "base", index, type: block.type })}
@@ -706,9 +731,10 @@ export default function Settings({
                           ref={selected ? active : null}
                           className="lf-tree-child-name"
                           aria-expanded={selected}
+                          title={fullName}
                           onClick={() => select(selected ? null : index)}
                         >
-                          <span>{childIndex + 1}. {block.settings?.[heading?.id] || heading?.default || type.name}</span>
+                          <span>{childIndex + 1}. {compactName}</span>
                         </button>
                         </div>
                         {selected && (
