@@ -247,6 +247,15 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Keep the selected studio tab legible when the pointer is over it. The app's
+   generic button hover rule must not recolor white text on the purple tab. */
+.app .studio-controls button[aria-pressed="true"],
+.app .studio-controls button[aria-pressed="true"]:hover {
+  color: #fff;
+  background: linear-gradient(120deg, #7449e8, #5831c8);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
 .studio-device {
   display: inline-flex;
   gap: 2px;
@@ -1258,3 +1267,44 @@
 @media(max-width:900px) { .home-toolkit-showcase { grid-template-columns:1fr; }.home-toolkit-options { grid-template-columns:repeat(2,minmax(0,1fr)); }.home-toolkit-capabilities { grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px; }.home-toolkit-capabilities > div:nth-child(3) { padding-left:0;border-left:0; } }
 @media(max-width:620px) { .home-toolkit { padding:22px 17px;border-radius:16px; }.home-toolkit-head { align-items:start;flex-direction:column;gap:15px; }.home-toolkit-options { grid-template-columns:1fr; }.home-toolkit-options button { min-height:55px; }.template-sketch { width:calc(100% - 28px);margin:14px 14px 0; }.home-toolkit-detail-copy { padding:17px 18px 21px; }.home-toolkit-capabilities > div { padding:0 11px; }.home-toolkit-capabilities p { font-size:11px; } }
 @media(prefers-reduced-motion:reduce) { .home-toolkit-options button,.home-toolkit-options button > svg,.home-toolkit-head > a { transition:none; } }
+
+/* Shared section CTA treatment keeps the homepage actions visually consistent. */
+.lf-home .home-section-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 160px;
+  padding: 0 16px;
+  border: 1px solid var(--purple-ring);
+  border-radius: 10px;
+  background: var(--purple-soft);
+  color: var(--purple);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(96, 54, 223, 0.12);
+  transition: transform .18s var(--ease), background-color .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+
+.lf-home .home-section-cta svg { width: 16px; height: 16px; flex: 0 0 16px; }
+
+.lf-home .home-section-cta:hover {
+  transform: translateY(-2px);
+  border-color: var(--purple);
+  background: var(--surface-2);
+  color: var(--purple);
+  box-shadow: 0 12px 26px rgba(96, 54, 223, 0.18);
+}
+
+.lf-home .home-section-cta:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-home .home-section-cta { transition: none; }
+}

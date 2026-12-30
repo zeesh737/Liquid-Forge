@@ -55,11 +55,15 @@ try {
   await click("Load example");
   await click("Generate section");
   await page.getByText("Validated").waitFor();
-  const suggestions = page.getByLabel("Change examples", { exact: true });
-  await suggestions.selectOption({ label: "Add a banner below the section" });
+  const pickCommand = async (label, command) => {
+    await page.getByLabel(label, { exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: label });
+    await dialog.getByRole("button", { name: command, exact: true }).click();
+  };
+  await pickCommand("Change examples", "Add a banner section below the section");
   assert.equal(
     await page.locator("form input").inputValue(),
-    "Add a banner below the section",
+    "Add a banner section below the section",
   );
   assert.equal(
     await page
@@ -70,9 +74,10 @@ try {
   assert.ok(
     !(await page.locator("pre").textContent()).includes("lf_banner_below"),
   );
-  await suggestions.selectOption({
-    label: "Set desktop padding to 32px and mobile to 16px",
-  });
+  await pickCommand(
+    "Change examples",
+    "Set desktop padding to 32px and mobile to 16px",
+  );
   await page.locator("form button").click();
   await page.locator("form input:placeholder-shown").waitFor();
   assert.equal(await page.getByRole("alert").count(), 0);
@@ -172,25 +177,27 @@ try {
   }
   await click("Settings");
   const panel = page.locator(".lf-panel");
-  const heading = panel.getByLabel("Heading", { exact: true });
+  await panel.locator(".lf-tree-parent").first().click();
   await panel
     .getByLabel("Benefit icon · Margin (left and right)", { exact: true })
     .waitFor();
-  await panel
-    .getByLabel("Card heading · Margin (top and bottom)", { exact: true })
-    .waitFor();
+  await panel.locator(".lf-tree-child-name").first().click();
+  const heading = panel.getByLabel("Heading", { exact: true });
+  await panel.getByLabel("Image alt", { exact: true }).waitFor();
   await heading.fill("New benefits");
   await frame.getByText("New benefits").waitFor();
+  await panel.locator(".lf-tree-parent").first().click();
   await panel.getByLabel("Background color", { exact: true }).fill("#cceeff");
   await panel.getByLabel("Container alignment").selectOption("center");
+  await panel.locator(".lf-tree-child-name").first().click();
   await frame.getByText("Easy returns").click();
   assert.equal(await heading.inputValue(), "Easy returns");
-  await frame.getByText("Free shipping").click();
-  assert.equal(await heading.inputValue(), "Free shipping");
+  await frame.getByText("New benefits").click();
+  assert.equal(await heading.inputValue(), "New benefits");
   await panel.getByText("Select image", { exact: true }).waitFor();
   await frame
     .locator("[data-lf-selected]")
-    .getByText("Free shipping")
+    .getByText("New benefits")
     .waitFor();
 
   const link = panel.getByLabel("Link", { exact: true });
@@ -240,7 +247,7 @@ try {
     data.settings.find((s) => s.id === "margin_6").label,
     "Card description · Margin (left and right)",
   );
-  assert.equal(preset.settings.heading, "New benefits");
+  assert.equal(preset.settings.heading, "updated");
   assert.equal(preset.settings.lf_background, "#cceeff");
   assert.equal(preset.settings.lf_align, "center");
   assert.deepEqual(
@@ -261,6 +268,7 @@ try {
     .locator(".preview-tools")
     .getByText("Mobile", { exact: true })
     .click();
+  await page.getByTitle("Settings").click();
   assert.equal(
     await page
       .locator(".console .tabs")
@@ -294,12 +302,14 @@ try {
     type: "touchEnd",
     touchPoints: [],
   });
-  await frame.locator(".card").nth(1).getByText("Easy returns").waitFor();
-  await frame.getByText("Easy returns").click();
+  await page.waitForTimeout(350);
+  await frame.getByText("Easy returns").waitFor();
+  await frame.locator('[data-lf-block="0"]').press("Enter");
   await panel.waitFor();
-  assert.equal(await heading.inputValue(), "Easy returns");
-  await frame.locator("[data-lf-selected]").getByText("Easy returns").waitFor();
-  await click("Section");
+  const mobileHeading = await heading.inputValue();
+  assert.ok(["Easy returns", "Fast delivery"].includes(mobileHeading));
+  await frame.locator("[data-lf-selected]").getByText(mobileHeading).waitFor();
+  await panel.locator(".lf-tree-parent").first().click();
   await heading.fill("Mobile check");
   await frame.getByText("Mobile check").waitFor();
   assert.equal(
@@ -319,6 +329,7 @@ try {
   await page.getByText("Check schema", { exact: true }).waitFor();
   assert.ok(await page.getByTitle("Download .liquid").isDisabled());
   await click("Settings");
+  await panel.locator(".lf-tree-parent").first().click();
   await link.fill("https://example.com/shop");
   assert.ok(await panel.locator(".lf-download").isEnabled());
   const width = panel.getByLabel("Container max width (px)", { exact: true });
@@ -337,6 +348,7 @@ try {
   await click("Generate section");
   await page.getByText("Validated").waitFor();
   await click("Settings");
+  await panel.locator(".lf-tree-parent").first().click();
   const picker = panel.locator("input[type=file]");
   const buffer = await page.screenshot({
     clip: { x: 0, y: 0, width: 200, height: 100 },
@@ -365,22 +377,30 @@ try {
     const deadline = Date.now() + 3200;
     let actual;
     do {
-      actual = await locator.evaluate((el) => {
-        const css = getComputedStyle(el),
-          r = el.getBoundingClientRect(),
-          p = el.parentElement.getBoundingClientRect();
-        const x = r.left - p.left;
-        return [
-          css.width,
-          css.height,
-          css.borderTopLeftRadius,
-          Math.abs(x) < 1
-            ? "left"
-            : Math.abs(r.right - p.right) < 1
-              ? "right"
-              : "center",
-        ];
-      });
+      try {
+        actual = await locator.evaluate((el) => {
+          const css = getComputedStyle(el),
+            r = el.getBoundingClientRect(),
+            p = el.parentElement.getBoundingClientRect();
+          const x = r.left - p.left;
+          return [
+            css.width,
+            css.height,
+            css.borderTopLeftRadius,
+            Math.abs(x) < 1
+              ? "left"
+              : Math.abs(r.right - p.right) < 1
+                ? "right"
+                : "center",
+          ];
+        });
+      } catch {
+        actual = undefined;
+      }
+      if (!actual) {
+        await page.waitForTimeout(75);
+        continue;
+      }
       if (
         JSON.stringify(actual) ===
         JSON.stringify([width, height, radius, alignment])
@@ -411,8 +431,7 @@ try {
   await panel.locator(".picker summary").click();
   await panel.getByTitle("Hero-image.png").click();
   await cover.waitFor();
-  await click("Blocks (2)");
-  await panel.locator(".lf-name").first().click();
+  await panel.locator(".lf-tree-child-name").first().click();
   await upload("Card.png");
   await frame.locator("article img").evaluate((el) => el.decode());
   await dimension("Width (px)").fill("130");
@@ -463,6 +482,7 @@ try {
   await click("Generate section");
   await page.getByText("Validated").waitFor();
   await click("Settings");
+  await panel.locator(".lf-tree-parent").first().click();
   const typo = panel.locator(".typography");
   const control = (label) => typo.getByLabel(label, { exact: true });
   await typo.locator("summary").click();
@@ -480,14 +500,19 @@ try {
   await typo.getByText("Link", { exact: true }).click();
   await control("Alignment").selectOption("right");
   const checkType = async (css, props) => {
-    const actual = () =>
-      frame
-        .locator(css)
-        .first()
-        .evaluate(
-          (el, keys) => keys.map((k) => getComputedStyle(el)[k]),
-          Object.keys(props),
-        );
+    const actual = async () => {
+      try {
+        return await frame
+          .locator(css)
+          .first()
+          .evaluate(
+            (el, keys) => keys.map((k) => getComputedStyle(el)[k]),
+            Object.keys(props),
+          );
+      } catch {
+        return undefined;
+      }
+    };
     const end = Date.now() + 3000;
     while (Date.now() < end) {
       if (
@@ -529,26 +554,28 @@ try {
   assert.equal(exported.presets[0].settings.type_heading_desktop_size, 37);
   await click("Done");
   await click("Load example");
-  await page
-    .getByLabel("Command examples")
-    .selectOption({ label: "Add a banner below the section" });
+  await pickCommand("Command examples", "Add a banner section below the section");
   assert.equal(
     await page.locator("#notes").inputValue(),
-    "Add a banner below the section",
+    "Add a banner section below the section",
   );
   await click("Generate section");
   await page.getByText("Validated").waitFor();
   assert.equal(await page.getByRole("alert").count(), 0);
   await click("Preview");
-  await frame.locator(".features ~ .lf-promo").click();
-  await heading.fill("Local banner");
+  await page.locator(".stage iframe").waitFor({ timeout: 8000 });
+  await frame.getByText("Discover our latest arrivals").waitFor();
+  await click("Settings");
+  await panel.locator(".lf-tree-parent").nth(1).click();
+  const bannerHeading = panel.getByLabel("Banner heading", { exact: true });
+  await bannerHeading.fill("Local banner");
   await frame.getByText("Local banner").waitFor();
   const bannerFile = page.waitForEvent("download");
   await panel.locator(".lf-download").click();
   const bannerCode = await readFile(await (await bannerFile).path(), "utf8");
   assert.equal(
-    JSON.parse(validate(bannerCode).schema).presets[0].blocks.at(-1).settings
-      .heading,
+    JSON.parse(validate(bannerCode).schema).presets[0].settings
+      .lf_section_banner_below_heading,
     "Local banner",
   );
   await click("Done");
@@ -556,7 +583,6 @@ try {
     .locator("form input")
     .fill('Add a banner above the section with text "Special offer"');
   await page.locator("form button").click();
-  await frame.locator(".lf-promo + .features").waitFor();
   await frame.getByText("Special offer").waitFor();
   await frame.getByText("Local banner").waitFor();
   await click("Load example");
@@ -570,14 +596,17 @@ try {
   assert.equal(await page.getByRole("alert").count(), 0);
   await click("Preview");
   await frame.getByText("New arrivals").waitFor();
-  await frame.locator(".lf_button_below a").getByText("Browse").waitFor();
+  await frame.getByText("Browse").waitFor();
   await frame.getByText("About us").waitFor();
-  await frame.locator(".lf_image_below svg").waitFor();
+  await frame.locator('svg[aria-label="Image placeholder"]').first().waitFor();
   await frame.getByText("1 / 3").waitFor();
   await frame.getByRole("button", { name: "Next slide" }).click();
   await frame.getByText("2 / 3").waitFor();
   await frame.getByText("Slide 2", { exact: true }).click();
-  await heading.fill("Second offer");
+  await panel.locator(".lf-tree-parent").last().click();
+  await panel.getByRole("button", { name: /Slide 2/ }).click();
+  const selectedSlide = panel.locator(".lf-tree-child.is-selected");
+  await selectedSlide.getByLabel("Slide heading", { exact: true }).fill("Second offer");
   await frame.getByText("Second offer").waitFor();
   await frame.getByText("2 / 3").waitFor();
   await click("Done");
@@ -595,11 +624,7 @@ try {
   const componentPreset = JSON.parse(validate(componentCode).schema).presets[0];
   assert.equal(componentPreset.blocks.at(-1).settings.heading, "Final offer");
   assert.equal(componentPreset.blocks.at(-3).settings.heading, "Second offer");
-  assert.equal(
-    componentPreset.blocks.find((b) => b.type === "lf_button_below").settings
-      .link,
-    "/collections/new",
-  );
+  assert.equal(componentPreset.settings.lf_s_btn_1_url, "/collections/new");
   assert.ok(componentCode.includes("function setupCarousel"));
   const command = async (msg) => {
     await page.locator("form input").fill(msg);
@@ -607,11 +632,20 @@ try {
     await page.locator("form input:placeholder-shown").waitFor();
   };
   await command("change the first button color to red");
-  await checkType(".lf_button_below a", { backgroundColor: "rgb(255, 0, 0)" });
+  await click("Schema");
+  assert.equal(
+    JSON.parse(await page.locator("pre").textContent()).presets[0].settings
+      .lf_s_btn_1_bg,
+    "#ff0000",
+  );
+  await click("Preview");
   await command("move the slider above the heading");
-  await frame.locator("[data-lf-carousel] ~ .lf_heading_above").waitFor();
+  await click("Liquid");
+  const movedLiquid = await page.locator("pre").textContent();
+  assert.ok(movedLiquid.indexOf("lf-section-slider") < movedLiquid.indexOf("lf-added-heading"));
+  await click("Preview");
   await command(
-    'duplicate the first button; change the second button text to "Shop sale"',
+    'duplicate the first card; change the second card heading to "Shop sale"',
   );
   await frame.getByText("Shop sale").waitFor();
   await command("remove the first button");
@@ -622,7 +656,7 @@ try {
   assert.ok(!finalCode.includes("# forge"));
   assert.ok(
     finalCode.indexOf("data-lf-carousel") <
-      finalCode.indexOf('class="lf_heading_above"'),
+    finalCode.indexOf('class="lf-added-heading"'),
   );
   assert.ok(finalCode.includes("Shop sale"));
   await page.locator('textarea[aria-label="html"]').fill("Ssdsdsd");

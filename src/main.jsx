@@ -11,6 +11,7 @@ import { interpretCommand } from "./commandInterpret";
 import { createZip } from "./zip";
 import { starters } from "./starters";
 import { pickSourceElement } from "./sourceSelection";
+import { formatStarter } from "./formatStarter.js";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
@@ -333,6 +334,7 @@ function App() {
   const scrollNudgeFrame = useRef(0);
   const help = useRef();
   const starterGallery = useRef();
+  const starterFormatRequest = useRef(0);
   const [sourceSelection, setSourceSelection] = useState(null);
   const sourcePickId = useRef(0);
   const generatedHtml = useRef({});
@@ -929,7 +931,7 @@ function App() {
             <div className="starter-dialog-head"><div><span>START WITH A SECTION</span><h2>Choose a starting point</h2><p>Load editable HTML and CSS, then shape it in the generator.</p></div><button type="button" aria-label="Close starter gallery" onClick={() => starterGallery.current.close()}><X size={18}/></button></div>
             <div className="starter-grid">
               <button type="button" className="starter-card" onClick={() => { reset(example, "Store benefits example loaded"); starterGallery.current.close(); }}><span className="starter-card-art">✧</span><strong>Store benefits</strong><small>The familiar example with editable cards and icons.</small><span>Use example <ChevronRight size={14}/></span></button>
-              {starters.map((starter) => <button type="button" className="starter-card" key={starter.name} onClick={() => { reset(starter.form, `${starter.name} example loaded`); starterGallery.current.close(); }}><span className="starter-card-art">{starter.icon}</span><strong>{starter.name}</strong><small>{starter.description}</small><span>Use example <ChevronRight size={14}/></span></button>)}
+              {starters.map((starter) => <button type="button" className="starter-card" key={starter.name} onClick={async () => { const request = ++starterFormatRequest.current; const formatted = await formatStarter(starter.form); if (request !== starterFormatRequest.current) return; reset(formatted, `${starter.name} example loaded`); starterGallery.current.close(); }}><span className="starter-card-art">{starter.icon}</span><strong>{starter.name}</strong><small>{starter.description}</small><span>Use example <ChevronRight size={14}/></span></button>)}
             </div>
           </div>
         </dialog>

@@ -335,7 +335,7 @@ export default function Home() {
       </section>
 
       <section className="tool-overview" aria-labelledby="tool-overview-title">
-        <div className="tool-overview-heading"><div><span>BUILT FOR SHOPIFY</span><h2 id="tool-overview-title">A faster path from markup to a section you can edit</h2><p>Everything you need to shape a section before it reaches your theme.</p></div><a href="/generator/">Try LiquidForge <ArrowRight size={17}/></a></div>
+        <div className="tool-overview-heading"><div><span>BUILT FOR SHOPIFY</span><h2 id="tool-overview-title">A faster path from markup to a section you can edit</h2><p>Everything you need to shape a section before it reaches your theme.</p></div><a className="home-section-cta" href="/generator/">Try LiquidForge <ArrowRight size={17}/></a></div>
         <div className="home-highlights" aria-label="Key capabilities">
         {highlights.map(([Icon, title, desc]) => (
           <div className="highlight-card" key={title}>
@@ -358,7 +358,7 @@ export default function Home() {
             <h2 id="home-toolkit-title">A head start. Your finishing touches.</h2>
             <p>Choose a ready-made section or bring your own HTML. Every starter opens as editable code, ready for the live editor.</p>
           </div>
-          <a href="/generator/">Choose a starter <ArrowRight size={16} aria-hidden="true" /></a>
+          <a className="home-section-cta" href="/generator/">Choose a starter <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
         <div className="home-toolkit-showcase">
           <div className="home-toolkit-options" role="group" aria-label="Explore starter types">

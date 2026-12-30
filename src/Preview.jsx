@@ -21,6 +21,25 @@ import {
 export function previewDocument(html, files) {
   const template = document.createElement("template");
   template.innerHTML = html;
+  // A single-root section should keep the same DOM depth as the downloaded
+  // Liquid file. The editor marker is useful for selection, but wrapping the
+  // source would make root-scoped Shopify settings (padding, width, color)
+  // apply to the marker instead of the actual section element. Move the marker
+  // onto that root when there is only one meaningful child; multi-root output
+  // keeps the wrapper so the whole region remains selectable.
+  template.content
+    .querySelectorAll('[data-lf-section-settings]')
+    .forEach((region) => {
+      const meaningful = [...region.childNodes].filter(
+        (node) => node.nodeType !== Node.TEXT_NODE || node.textContent.trim(),
+      );
+      if (meaningful.length !== 1 || meaningful[0].nodeType !== Node.ELEMENT_NODE) return;
+      const child = meaningful[0];
+      ["data-lf-section-settings", "data-lf-section-key", "tabindex", "aria-label"].forEach((name) => {
+        if (region.hasAttribute(name)) child.setAttribute(name, region.getAttribute(name));
+      });
+      region.replaceWith(child);
+    });
   template.content
     .querySelectorAll("script,iframe,object,embed,meta,base,link")
     .forEach((el) => el.remove());
