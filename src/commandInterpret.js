@@ -1,6 +1,6 @@
 // Plain-language preview for the deterministic rule engine's common commands.
 // Anything outside these patterns is deliberately described as a review request.
-export function interpretCommand(request) {
+export function interpretCommand(request, code = "") {
   const text = request.trim().replace(/[“”]/g, '"');
   if (!text) return null;
   const device = /\bmobile\b/i.test(text)
@@ -13,11 +13,11 @@ export function interpretCommand(request) {
     /\b(?:to|as)\s+(red|blue|green|black|white|navy|purple|orange|#[\da-f]{3,8})\b/i,
   );
   const position = text.match(/\b(first|last|\d+(?:st|nd|rd|th))\b/i)?.[1];
-  const target = text
-    .match(
-      /\b(buttons?|cards?|slides?|sliders?|images?|sub[ -]?headings?|subtitles?|headings?|blocks?)\b/i,
-    )?.[1]
+  const target = (text.match(/\b(sliders?|carousels?|slideshows?)\b/i) || text.match(
+      /\b(buttons?|cards?|slides?|images?|sub[ -]?headings?|subtitles?|headings?|blocks?|paragraphs?|descriptions?)\b/i,
+    ))?.[1]
     ?.toLowerCase();
+  const hasSlider = /(?:data-lf-carousel|lf_section_slider_slide|\b(?:slider|carousel|slideshow)\b)/i.test(code);
   if (/\b(padding|margin|spacing)\b/i.test(text) && px) {
     const edges = ["top", "right", "bottom", "left"].filter((edge) =>
       new RegExp(`\\b${edge}\\b`, "i").test(text),
@@ -39,8 +39,22 @@ export function interpretCommand(request) {
     )?.[1];
     return `${text} → Reposition ${position || "selected"} ${target.replace(/s$/, "")}${destination ? ` ${/above|before/i.test(text) ? "before" : "after"} ${destination}` : ""}`;
   }
-  if (/\b(add|insert|create)\b/i.test(text) && target)
-    return `${text} → Add ${target.replace(/s$/, "")} to the section`;
+  if (/\b(add|insert|create|place|put|include|append|prepend|make)\b/i.test(text) && target) {
+    const item = ({ carousel: "slider", slideshow: "slider", paragraph: "description", subtitle: "subheading" })[target.replace(/s$/, "")] || target.replace(/s$/, "");
+    if (item === "slide")
+      return hasSlider
+        ? `${text} → Add slide as a block in the existing slider section`
+        : `${text} → Add a standalone slider section with an editable slide`;
+    const related =
+      /\b(?:in|inside|within|to|for|on)\s+(?:(?:the|this|my|current|existing)\s+)?(?:(?:first|second|third|last|\d+(?:st|nd|rd|th)?)\s+)?(?:section|card|block|slide)\b/i.test(text) ||
+      ["card", "block"].includes(item);
+    if (item === "slider" && related && /\bslides?\b/i.test(text))
+      return `${text} → Add slide to the existing slider section`;
+    if (item === "slider" || /\b(?:slider|carousel|slideshow)\s+section\b/i.test(text))
+      return `${text} → Add a standalone ${item} section`;
+    if (related) return `${text} → Add ${item} as a block in the related section`;
+    return `${text} → Add a standalone ${item} section`;
+  }
   if (/\b(replace|change)\s+"[^\"]+"\s+(?:with|to)\s+"[^\"]+"/i.test(text))
     return `${text} → Replace matching text in section settings`;
   if (/\b(center|centre|align)\b/i.test(text))

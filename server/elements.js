@@ -45,7 +45,7 @@ export function regions(body) {
   return stack.length ? [] : items;
 }
 
-function resolve(words, items, blocks) {
+function resolve(words, items, data) {
   const spec = words
     .toLowerCase()
     .trim()
@@ -67,13 +67,25 @@ function resolve(words, items, blocks) {
     if (index < 0 && position !== "last") return;
     parts.splice(parts.indexOf(position), 1);
   }
-  if (parts.length !== 1) return;
-  const kind = aliases[parts[0]] || parts[0];
+  const kind = parts.includes("slide")
+    ? "slide"
+    : parts.length === 1
+      ? aliases[parts[0]] || parts[0]
+      : null;
+  if (!kind) return;
+  const blocks = data.presets?.[0]?.blocks || [];
+  const sliderType = data.blocks?.find((block) => block.type === "lf_section_slider_slide")?.type;
+  const sliderGroup = sliderType ? blocks.filter((block) => block.type === sliderType) : [];
   const found = [];
   for (const item of items) {
     const group = blocks.filter((b) => b.type === item.type);
     if (item.type === "source") {
       if (item.kind === kind) found.push({ ...item, group });
+    } else if (item.kind === "slider" && sliderType) {
+      if (kind === "slider") found.push({ ...item, group: sliderGroup, isSliderSection: true });
+      else if (kind === "slide")
+        for (const instance of sliderGroup)
+          found.push({ ...item, kind: "slide", type: sliderType, group: sliderGroup, instance, isSliderSlide: true });
     } else if (kind === "slider" && item.kind === "slider") {
       found.push({ ...item, group });
     } else if (
@@ -101,8 +113,25 @@ function change(item, property, value, data, preset) {
   const ids = native ? refs(item.markup) : settings.map((s) => s.id);
   const text = value.replace(/^"([\s\S]*)"$/, "$1");
   if (!text || text.includes("{%")) return false;
+  const settingAliases = {
+    heading: "head",
+    description: "desc",
+    link_text: "label",
+    link: "url",
+    background: "bg",
+    image: "img",
+    original_image_url: "src",
+    image_alt: "alt",
+  };
   const find = (key) =>
-    ids.find((id) => id && new RegExp("^" + key + "(?:_\\d+)?$").test(id));
+    ids.find(
+      (id) =>
+        id &&
+        (id === key ||
+          id.endsWith("_" + key) ||
+          id.endsWith("_" + (settingAliases[key] || key)) ||
+          new RegExp("^" + key + "(?:_\\d+)?$").test(id)),
+    );
   let key,
     next = text;
   if (/colou?r$|^background$/.test(property)) {
@@ -226,7 +255,7 @@ export function elementEdit(code, data, schema, text) {
   const preset = data.presets?.[0];
   if (!preset) return null;
   const blocks = preset.blocks || [];
-  const resolveTarget = (words) => resolve(words, items, blocks);
+  const resolveTarget = (words) => resolve(words, items, data);
   const edit =
     text.match(
       /^(?:edit|change|set|update|rename|make) (.+?) (?:to|as|is|into) (.+)$/i,
@@ -322,9 +351,21 @@ export function elementEdit(code, data, schema, text) {
     const def = data.blocks?.find((b) => b.type === item.type);
     if (remove) {
       if (item.instance) blocks.splice(blocks.indexOf(item.instance), 1);
-      if (!item.instance || item.group.length === 1) {
+      if (item.isSliderSlide) {
+        // Slider slides are section blocks. Removing the final slide leaves an
+        // empty slider section that can be repopulated from the settings tree.
+      } else if (!item.instance || item.group.length === 1) {
         body = body.slice(0, item.start) + body.slice(item.end);
-        if (def) {
+        if (item.isSliderSection) {
+          data.blocks = (data.blocks || []).filter((block) => block.type !== "lf_section_slider_slide");
+          preset.blocks = blocks.filter((block) => block.type !== "lf_section_slider_slide");
+          const unused = (data.settings || []).filter((setting) =>
+            /^lf_slider_(?:desktop|mobile)_/.test(setting.id || "") ||
+            ["Image slider", "Desktop slider image sizing", "Mobile slider image sizing"].includes(setting.content),
+          );
+          data.settings = data.settings.filter((setting) => !unused.includes(setting));
+          for (const setting of unused) if (setting.id) delete preset.settings?.[setting.id];
+        } else if (def) {
           preset.blocks = blocks.filter((b) => b.type !== item.type);
           data.blocks = data.blocks.filter((b) => b !== def);
         } else {

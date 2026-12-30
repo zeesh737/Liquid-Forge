@@ -2,6 +2,31 @@ import postcss from "postcss";
 import selectors from "postcss-selector-parser";
 import names from "color-name";
 export const root = "#shopify-section-{{ section.id }}";
+
+export function mergeStyleTags(source) {
+  const rules = [];
+  const withoutStyles = source.replace(
+    /<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi,
+    (_, css) => {
+      if (css.trim()) rules.push(css.trim());
+      return "";
+    },
+  );
+  if (!rules.length) return source;
+
+  const styleTag = "<style>\n" + rules.join("\n\n") + "\n</style>";
+  const schemaAt = withoutStyles.search(/{%-?\s*schema\b/);
+  if (schemaAt < 0) return withoutStyles.trimEnd() + "\n\n" + styleTag;
+
+  return (
+    withoutStyles.slice(0, schemaAt).trimEnd() +
+    "\n\n" +
+    styleTag +
+    "\n\n" +
+    withoutStyles.slice(schemaAt).trimStart()
+  );
+}
+
 export function color(value) {
   const rgb =
     Object.hasOwn(names, value.toLowerCase()) && names[value.toLowerCase()];

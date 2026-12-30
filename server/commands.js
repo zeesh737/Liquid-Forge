@@ -2,6 +2,7 @@ import { regions } from "./elements.js";
 import { component } from "./components.js";
 import { valueError } from "../src/values.js";
 import { addSectionSlider } from "./sectionSlider.js";
+import { addStandaloneComponent } from "./standalone.js";
 
 const counts = [
   "zero",
@@ -48,7 +49,7 @@ export function polite(text) {
     .replace(/(?:\s+please)?[.!?]?$/i, "")
     .trim();
 }
-function parse(request) {
+function parse(code, request) {
   let text = polite(request)
     .replace(/^(an?|another|new|more|\d+)\s/i, "add $1 ")
     .replace(
@@ -65,6 +66,22 @@ function parse(request) {
     .replace(
       /^(add|insert|create) (?:an? )?([\d]+)[ -]slide (?:image )?(?:carousel|slider)$/i,
       "$1 a slider with $2 slides",
+    )
+    .replace(
+      /^(add|insert|create|make)\s+(?:a|an|new|separate|standalone)\s+section\s+(?:with|containing|featuring)\s+(?:a|an)\s+(heading|sub[ -]?heading|subtitle|title|headline|button|cta|image|photo|picture|description|paragraph)\b/i,
+      "$1 a $2 section",
+    );
+  let targetedExisting = false;
+  text = text.replace(
+    /\s+(?:in|inside|within|to|for|on)\s+(?:(?:the|this|my|current|existing)\s+)?(?:(?:first|second|third|fourth|fifth|last|\d+(?:st|nd|rd|th)?)\s+)?(section|card|block|slide|slider|carousel|slideshow)\b(?:\s+(?:section|card|block|slide|slider|carousel|slideshow))?/gi,
+    () => {
+      targetedExisting = true;
+      return "";
+    },
+  );
+  const explicitSection =
+    /\b(?:new|separate|standalone)\s+section\b|\b(?:heading|sub[ -]?heading|subtitle|title|headline|button|cta|image|photo|picture|description|paragraph|slider|carousel|slideshow)\s+section\b/i.test(
+      text,
     );
   let above = /^prepend /i.test(text);
   let placed = false;
@@ -82,7 +99,7 @@ function parse(request) {
   let kind = kinds[word.toLowerCase()] || word.toLowerCase().replace(/[ -]/g, "");
   const isSlider = kind === "slider";
   let count = quantity(amount);
-  let rest = tail.replace(/^section\s+/i, "");
+  let rest = tail.replace(/^section(?:\s+|$)/i, "");
   const settings = {};
   if (kind === "slider") {
     const slides = rest.match(
@@ -141,16 +158,48 @@ function parse(request) {
       ] || "heading";
     settings[key] = value;
   }
-  return { kind, count, settings, above, placed, sectionSlider: isSlider };
+  const schemaIndex = code.search(/{%-?\s*schema\s*-?%}/);
+  const hasSourceHeading = regions(code.slice(0, schemaIndex < 0 ? code.length : schemaIndex)).some(
+    (item) => item.kind === "heading" && item.type === "source",
+  );
+  const standalone =
+    explicitSection ||
+    placed ||
+    (!targetedExisting &&
+      ["heading", "description", "image", "button"].includes(kind)) ||
+    (kind === "subheading" && !hasSourceHeading && !targetedExisting);
+  return {
+    kind,
+    count,
+    settings,
+    above,
+    placed,
+    targetedExisting,
+    standalone,
+    sectionSlider: isSlider,
+  };
 }
 
 export function addComponent(code, data, schema, request) {
-  const command = parse(request);
+  const command = parse(code, request);
   if (!command) return null;
-  const { kind, count, settings, above, placed, sectionSlider } = command;
+  const {
+    kind,
+    count,
+    settings,
+    above,
+    placed,
+    targetedExisting,
+    standalone,
+    sectionSlider,
+  } = command;
   if (sectionSlider) return addSectionSlider(code, data, count);
-  if (kind === "slide" && data.settings?.some((setting) => setting.id === "lf_section_slider_enabled"))
-    return addSectionSlider(code, data, count, { append: true });
+  if (kind === "slide" && code.includes("<!-- liquidforge-section-slider:start -->"))
+    return addSectionSlider(code, data, count, { append: true, settings });
+  if (kind === "slide" && !data.blocks?.some((block) => /slide/i.test(block.type)))
+    return addSectionSlider(code, data, count, { settings });
+  if (standalone && !targetedExisting && kind !== "slide")
+    return addStandaloneComponent(code, data, schema, kind, count, settings, above);
   const anchor = kind === "subheading" && !placed && !above
     ? regions(code.split(schema)[0]).find(item => item.kind === "heading" && item.type === "source")
     : null;

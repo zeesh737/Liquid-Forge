@@ -234,9 +234,6 @@ export default function Settings({
   const selectedSectionKey = typeof selection === "string" && selection.startsWith("section:")
     ? selection.slice("section:".length)
     : null;
-  const selectedSlideNumber = typeof selection === "string" && selection.startsWith("slide:")
-    ? Number(selection.slice("slide:".length))
-    : null;
   const active = useRef(null);
   useEffect(() => {
     if (active.current) active.current.scrollIntoView({ block: "nearest" });
@@ -247,32 +244,46 @@ export default function Settings({
   const preset = (data.presets[0] ??= { name: data.name });
   const blocks = preset.blocks ?? [];
   const rootSettings = data.settings || [];
+  const addedSectionKeys = [...code.matchAll(/<!-- liquidforge-added-section:(lf_s_[a-z]+_\d+):start -->/g)].map((match) => match[1]);
+  const standaloneSectionSettings = rootSettings.filter((setting) =>
+    addedSectionKeys.some((key) =>
+      setting.id?.startsWith(key + "_"),
+    ),
+  );
   const addedSectionSettings = rootSettings.filter((setting) =>
-    /^(?:lf_section_slider_|lf_slider_slide_|lf_slider_(?:desktop|mobile)_|lf_section_banner_)/.test(setting.id || "") ||
-    /^(?:Image slider|Slider slide \d+|(?:Desktop|Mobile) slider image sizing|Announcement banner · (?:above|below)|(?:Desktop|Mobile) banner image · (?:above|below))$/.test(setting.content || ""),
+    /^(?:lf_slider_slide_|lf_slider_(?:desktop|mobile)_|lf_section_banner_)/.test(setting.id || "") ||
+    /^(?:Image slider|Slider slide \d+|(?:Desktop|Mobile) slider image sizing|Announcement banner · (?:above|below)|(?:Desktop|Mobile) banner image · (?:above|below))$/.test(setting.content || "") ||
+    standaloneSectionSettings.includes(setting),
   );
   const sliderSettings = addedSectionSettings.filter((setting) =>
-    /^(?:lf_section_slider_|lf_slider_(?:desktop|mobile)_)/.test(setting.id || "") ||
+    /^lf_slider_(?:desktop|mobile)_/.test(setting.id || "") ||
     /^(?:Image slider|(?:Desktop|Mobile) slider image sizing)$/.test(setting.content || ""),
   );
-  const slideNumbers = [...new Set(rootSettings
-    .map((setting) => setting.id?.match(/^lf_slider_slide_(\d+)_/))
-    .filter(Boolean)
-    .map((match) => Number(match[1])))].sort((a, b) => a - b);
-  const sliderSlides = slideNumbers.map((number) => {
-    const prefix = `lf_slider_slide_${number}_`;
-    return {
-      number,
-      name: preset.settings?.[prefix + "heading"] || `Slide ${number}`,
-      settings: addedSectionSettings.filter((setting) =>
-        setting.id?.startsWith(prefix) || setting.content === `Slider slide ${number}`,
-      ),
-    };
-  });
+  const sliderBlockType = data.blocks?.find((block) => block.type === "lf_section_slider_slide");
+  const sliderBlocks = blocks
+    .map((block, index) => ({ block, index }))
+    .filter(({ block }) => block.type === sliderBlockType?.type);
   const sectionSettings = rootSettings.filter((setting) => !addedSectionSettings.includes(setting));
   const addedSections = [
-    ...(rootSettings.some((setting) => setting.id === "lf_section_slider_enabled")
-      ? [{ key: "slider", name: "Image slider", settings: sliderSettings, slides: sliderSlides, orderSetting: "lf_section_slider_enabled" }]
+    ...addedSectionKeys.map((key) => {
+      const settings = standaloneSectionSettings.filter((setting) =>
+        setting.id?.startsWith(key + "_"),
+      );
+      const kindKey = key.match(/^lf_s_([a-z]+)_/)?.[1] || "content";
+      const kind = ({ head: "heading", sub: "subheading", desc: "description", img: "image", btn: "button", slide: "slide" })[kindKey] || "content";
+      const titleField = kind === "button" ? "label" : kind === "description" ? "desc" : kind === "image" ? "alt" : "head";
+      const titleSetting = settings.find((setting) => setting.id === `${key}_${titleField}`);
+      const title = preset.settings?.[titleSetting?.id] || titleSetting?.default;
+      const fallback = { heading: "Heading", subheading: "Subheading", description: "Description", image: "Image", button: "Button", slide: "Slide" }[kind] || "Content";
+      const number = Number(key.match(/_(\d+)$/)?.[1] || 1);
+      return {
+        key,
+        name: title && kind !== "image" ? String(title).slice(0, 40) : `${fallback} ${number}`,
+        settings,
+      };
+    }),
+    ...(code.includes("<!-- liquidforge-section-slider:start -->")
+      ? [{ key: "slider", name: "Image slider", settings: sliderSettings, blocks: sliderBlocks, orderSetting: "lf_slider_desktop_width" }]
       : []),
     ...["above", "below"].filter((position) =>
       rootSettings.some((setting) => setting.id === `lf_section_banner_${position}_enabled`),
@@ -292,7 +303,14 @@ export default function Settings({
   const sections = [
     ...((code.includes("<!-- liquidforge-base:start -->") ||
       (!code.includes("<!-- liquidforge-base:removed -->") && !addedSections.length))
-      ? [{ key: "base", name: data.name || "Main section", settings: sectionSettings, blocks }]
+      ? [{
+          key: "base",
+          name: data.name || "Main section",
+          settings: sectionSettings,
+          blocks: blocks
+            .map((block, index) => ({ block, index }))
+            .filter(({ block }) => block.type !== sliderBlockType?.type),
+        }]
       : []),
     ...addedSections,
   ].sort((a, b) => {
@@ -304,6 +322,8 @@ export default function Settings({
           ? "{% # forge banner section_banner_above %}"
           : key === "banner-below"
             ? "{% # forge banner section_banner_below %}"
+            : key.startsWith("lf_s_")
+              ? `<!-- liquidforge-added-section:${key}:start -->`
             : "";
     const first = code.indexOf(marker(a.key));
     const second = code.indexOf(marker(b.key));
@@ -318,16 +338,13 @@ export default function Settings({
   const selectedSection = sections.find((section) => section.key === selectedSectionKey);
   const activeBlock = typeof selection === "number" ? blocks[selection] : null;
   const activeBlockType = activeBlock && types.find((type) => type.type === activeBlock.type);
-  const activeSlide = selectedSlideNumber !== null
-    ? sliderSlides.find((slide) => slide.number === selectedSlideNumber)
-    : null;
-  const activeSettingsCount = selectedSection?.settings.length || activeBlockType?.settings.length || activeSlide?.settings.length || 0;
+  const activeSettingsCount = selectedSection?.settings.length || activeBlockType?.settings.length || 0;
   const showFilter = activeSettingsCount > 8;
   const query = filter.trim().toLowerCase();
   useEffect(() => {
-    const key = selectedSectionKey || (typeof selection === "number" ? "base" : selectedSlideNumber !== null ? "slider" : null);
+    const key = selectedSectionKey || (typeof selection === "number" ? (sliderBlocks.some((item) => item.index === selection) ? "slider" : "base") : null);
     if (key) setExpandedSections((previous) => new Set(previous).add(key));
-  }, [selection, selectedSectionKey, selectedSlideNumber]);
+  }, [selection, selectedSectionKey]);
 
   function commit() {
     save(data);
@@ -507,7 +524,7 @@ export default function Settings({
     const selectionBelongsToSection =
       selectedSectionKey === fromKey ||
       (fromKey === "base" && typeof selection === "number") ||
-      (fromKey === "slider" && selectedSlideNumber !== null);
+      (fromKey === "slider" && typeof selection === "number" && sliderBlocks.some((item) => item.index === selection));
     if (selectionBelongsToSection) select(null);
     save(data, reordered.map((item) => item.key));
   }
@@ -516,9 +533,18 @@ export default function Settings({
     data.settings = (data.settings || []).filter((setting) => !section.settings.includes(setting));
     for (const id of removedIds) delete preset.settings?.[id];
     if (section.key === "base") {
-      delete data.blocks;
-      delete preset.blocks;
-      delete data.max_blocks;
+      const retainedTypes = new Set(section.key === "base" && code.includes("<!-- liquidforge-section-slider:start -->") ? ["lf_section_slider_slide"] : []);
+      data.blocks = (data.blocks || []).filter((block) => retainedTypes.has(block.type));
+      preset.blocks = (preset.blocks || []).filter((block) => retainedTypes.has(block.type));
+      if (!data.blocks.length) delete data.blocks;
+      if (!preset.blocks.length) delete preset.blocks;
+      if (!data.blocks) delete data.max_blocks;
+    } else if (section.key === "slider") {
+      data.blocks = (data.blocks || []).filter((block) => block.type !== "lf_section_slider_slide");
+      preset.blocks = (preset.blocks || []).filter((block) => block.type !== "lf_section_slider_slide");
+      if (!data.blocks.length) delete data.blocks;
+      if (!preset.blocks.length) delete preset.blocks;
+      if (!data.blocks) delete data.max_blocks;
     }
     const remaining = sections.filter((item) => item.key !== section.key);
     setExpandedSections((previous) => {
@@ -582,8 +608,7 @@ export default function Settings({
           const expanded = expandedSections.has(section.key);
           const sectionSelected = selectedSectionKey === section.key;
           const sectionBlocks = section.blocks || [];
-          const sectionSlides = section.slides || [];
-          const childCount = sectionBlocks.length || sectionSlides.length;
+          const childCount = sectionBlocks.length;
           return (
             <div
               className={
@@ -605,7 +630,7 @@ export default function Settings({
                   {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                   <span>{sectionIndex + 1}. {section.name}</span>
                   {childCount > 0 && (
-                    <small>{childCount} {sectionSlides.length ? "slides" : "blocks"}</small>
+                    <small>{childCount} {section.key === "slider" ? "slides" : "blocks"}</small>
                   )}
                 </button>
                 <button
@@ -637,7 +662,7 @@ export default function Settings({
               </div>
               {expanded && (
                 <div className="lf-tree-children">
-                  {sectionBlocks.map((block, index) => {
+                    {sectionBlocks.map(({ block, index }, childIndex) => {
                     const type = types.find((item) => item.type === block.type);
                     if (!type) return null;
                     const heading = type.settings?.find((setting) => setting.id === "heading") ||
@@ -663,7 +688,7 @@ export default function Settings({
                           <button
                             type="button"
                             className="lf-tree-drag-handle lf-tree-block-handle"
-                            aria-label={`Drag ${type.name} ${index + 1} to reorder blocks`}
+                            aria-label={`Drag ${type.name} ${childIndex + 1} to reorder blocks`}
                             title="Drag to reorder block"
                             disabled={positions.length < 2}
                             onPointerDown={(event) => beginPointerDrag(event, { kind: "block", sectionKey: "base", index, type: block.type })}
@@ -683,7 +708,7 @@ export default function Settings({
                           aria-expanded={selected}
                           onClick={() => select(selected ? null : index)}
                         >
-                          <span>{index + 1}. {block.settings?.[heading?.id] || heading?.default || type.name}</span>
+                          <span>{childIndex + 1}. {block.settings?.[heading?.id] || heading?.default || type.name}</span>
                         </button>
                         </div>
                         {selected && (
@@ -700,23 +725,11 @@ export default function Settings({
                       </div>
                     );
                   })}
-                  {sectionSlides.map((slide) => {
-                    const selected = selectedSlideNumber === slide.number;
-                    return (
-                      <div className={"lf-tree-child" + (selected ? " is-selected" : "")} key={`slide-${slide.number}`}>
-                        <button
-                          ref={selected ? active : null}
-                          className="lf-tree-child-name"
-                          aria-expanded={selected}
-                          onClick={() => select(selected ? null : `slide:${slide.number}`)}
-                        >
-                          <span>{slide.number}. {slide.name}</span>
-                        </button>
-                        {selected && fields({ settings: slide.settings }, preset, slide.settings)}
-                      </div>
-                    );
-                  })}
-                  {section.key === "base" && types.map((type) => (
+                  {(section.key === "base"
+                    ? types.filter((type) => type.type !== sliderBlockType?.type)
+                    : section.key === "slider"
+                      ? types.filter((type) => type.type === sliderBlockType?.type)
+                      : []).map((type) => (
                     <button
                       key={type.type}
                       className="lf-add"
@@ -732,7 +745,7 @@ export default function Settings({
                       {fields({ ...data, settings: section.settings }, preset, section.settings)}
                     </div>
                   )}
-                  {sectionBlocks.length === 0 && sectionSlides.length === 0 && !sectionSelected && (
+                  {sectionBlocks.length === 0 && !sectionSelected && (
                     <small className="lf-tree-empty">No blocks in this section.</small>
                   )}
                   <button

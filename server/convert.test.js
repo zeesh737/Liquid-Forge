@@ -174,6 +174,7 @@ test("banner commands support both positions and preserve edited cards", () => {
   const command = "Add a banner below the section";
   const below = revise(original, command);
   assert.ok(below.indexOf('class="lf-promo lf-promo-below"') > below.indexOf("</section>"));
+  assert.equal((below.match(/<style\b/gi) || []).length, 1);
   assert.equal(revise(below, command), below);
   const both = revise(
     below,
@@ -198,10 +199,10 @@ test("natural component instructions preserve quoted text and keep settings edit
     'Could you add a heading "New arrivals" above the section?\nAdd a "Shop now" button linking to /collections/new; insert an image from https://example.org/hero.jpg with alt text "New look"',
   );
   const data = schema(result);
-  assert.equal(data.presets[0].blocks[0].settings.heading, "New arrivals");
-  assert.equal(data.presets[0].blocks.at(-2).settings.link, "/collections/new");
-  assert.equal(data.presets[0].blocks.at(-1).settings.image_alt, "New look");
-  assert.ok(data.blocks.at(-1).settings.some((s) => s.type === "image_picker"));
+  assert.equal(data.presets[0].settings.lf_s_head_1_head, "New arrivals");
+  assert.equal(data.presets[0].settings.lf_s_btn_1_url, "/collections/new");
+  assert.equal(data.presets[0].settings.lf_s_img_1_alt, "New look");
+  assert.ok(data.settings.some((s) => s.id === "lf_s_img_1_img" && s.type === "image_picker"));
   assert.equal(revise(code, "add a button linking to javascript:bad"), null);
   assert.equal(
     revise(code, 'Add a heading "Welcome" and add an unknown thing'),
@@ -223,28 +224,31 @@ test("additional cards, generic blocks and slides use independent preset values"
   code = revise(code, 'add another slide titled "Last chance"');
   const data = schema(code);
   assert.equal(data.presets[0].blocks.at(-1).settings.heading, "Last chance");
+  const sliderType = data.blocks.find((block) => block.type === "lf_section_slider_slide");
   assert.equal(
-    data.presets[0].blocks.filter((b) => b.type === "lf_slide_below").length,
+    data.presets[0].blocks.filter((b) => b.type === sliderType.type).length,
     4,
   );
   assert.equal(
-    data.blocks.filter((b) => b.type === "lf_slide_below").length,
+    data.blocks.filter((b) => b.type === "lf_section_slider_slide").length,
     1,
   );
   assert.ok(code.includes("shopify:section:load"));
   assert.ok(code.includes("scroll-snap-type"));
+  assert.match(code, /block\.shopify_attributes/);
+  assert.equal(data.settings.filter((setting) => setting.id).length, 40);
+  assert.ok(!data.settings.some((setting) => setting.id === "lf_section_slider_enabled"));
 });
 test("one add verb can introduce a list without splitting quoted copy", () => {
   const code = revise(
     convert({ html }),
     'Add a heading "Tea, coffee and cake", a button and an image',
   );
-  const blocks = schema(code).presets[0].blocks.slice(-3);
-  assert.deepEqual(
-    blocks.map((b) => b.type),
-    ["lf_heading_below", "lf_button_below", "lf_image_below"],
-  );
-  assert.equal(blocks[0].settings.heading, "Tea, coffee and cake");
+  const data = schema(code);
+  assert.equal(data.presets[0].settings.lf_s_head_1_head, "Tea, coffee and cake");
+  assert.equal(data.presets[0].settings.lf_s_btn_1_label, "Shop now");
+  assert.equal(data.settings.filter((setting) => /^lf_s_(?:head|btn|img)_/.test(setting.id)).length, 9);
+  assert.equal(data.presets[0].blocks.filter((block) => block.type === "card_1").length, 2);
 });
 test("targeted buttons from source and commands preserve separate colors and labels", () => {
   for (const code of [
@@ -255,15 +259,15 @@ test("targeted buttons from source and commands preserve separate colors and lab
       code,
       "change the first button color to red; change the second button text to Buy now",
     );
-    const buttons = schema(updated).presets[0].blocks.slice(-2);
-    assert.equal(
-      buttons[0].settings.button_background || buttons[0].settings.background,
-      "#ff0000",
-    );
-    assert.equal(
-      buttons[1].settings.button_label || buttons[1].settings.link_text,
-      "Buy now",
-    );
+    const data = schema(updated);
+    const buttons = data.presets[0].blocks.filter((block) => /button/i.test(block.type));
+    if (buttons.length) {
+      assert.equal(buttons[0].settings.button_background, "#ff0000");
+      assert.equal(buttons[1].settings.button_label, "Buy now");
+    } else {
+      assert.equal(data.presets[0].settings.lf_s_btn_1_bg, "#ff0000");
+      assert.equal(data.presets[0].settings.lf_s_btn_2_label, "Buy now");
+    }
     assert.equal(revise(updated, "remove the ninth button"), null);
     assert.equal(
       revise(updated, "change the first button color to garbage"),
@@ -281,7 +285,7 @@ test("move a complete slider, edit and duplicate slides and remove an element", 
       code.indexOf('<h2 data-section-type="heading"'),
   );
   const slides = schema(code).presets[0].blocks.filter(
-    (b) => b.type === "lf_slide_below",
+    (b) => b.type === "lf_section_slider_slide",
   );
   assert.deepEqual(
     slides.map((b) => b.settings.heading),
@@ -290,6 +294,16 @@ test("move a complete slider, edit and duplicate slides and remove an element", 
   const removed = revise(code, "remove the slider");
   assert.ok(!removed.includes("data-lf-carousel"));
   assert.equal(schema(removed).presets[0].blocks.length, 2);
+  assert.ok(!schema(removed).blocks.some((block) => block.type === "lf_section_slider_slide"));
+});
+test("a slide command creates a proper slider section when no slider exists", () => {
+  const code = revise(convert({ html }), 'Add a slide titled "Spring offer"');
+  const data = schema(code);
+  const slideType = data.blocks.find((block) => block.type === "lf_section_slider_slide");
+  assert.ok(code.includes("<!-- liquidforge-section-slider:start -->"));
+  assert.equal(data.presets[0].blocks.filter((block) => block.type === slideType.type).length, 1);
+  assert.equal(data.presets[0].blocks.find((block) => block.type === slideType.type).settings.heading, "Spring offer");
+  assert.ok(code.includes("{{ block.shopify_attributes }}"));
 });
 test("duplicate and move native elements independently", () => {
   const code = revise(
@@ -324,5 +338,5 @@ test("Add subheading inserts an editable block below the sample heading", () => 
   assert.ok(code.slice(start).includes("<h3 "));
   assert.ok(!revise(code, "remove the subheading").includes("forge subheading"));
   const custom = revise(convert({html:"<p>Hello</p>"}), 'Add a sub-heading "Summer deals"');
-  assert.equal(schema(custom).presets[0].blocks.at(-1).settings.heading, "Summer deals");
+  assert.equal(schema(custom).presets[0].settings.lf_s_sub_1_head, "Summer deals");
 });

@@ -1,5 +1,6 @@
 import { convert } from "./convert.js";
 import { revise } from "./revise.js";
+import { mergeStyleTags } from "./styles.js";
 export function* generate(input) {
   const edit = input.previous && input.change.trim();
   const instruction = edit || input.notes.trim();
@@ -17,6 +18,7 @@ export function* generate(input) {
       }
     }
     if (notice) yield { notice };
+    code = mergeStyleTags(code);
     for (let i = 0; i < code.length; i += 2048) {
       yield { text: code.slice(i, i + 2048) };
     }

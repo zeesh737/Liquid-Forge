@@ -125,7 +125,7 @@ export function bannerEdit(code, data, schema, request) {
   const above = /^(above|before|top)$/i.test(match[1]);
   const position = above ? "above" : "below";
   const bannerKey = `lf_section_banner_${position}`;
-  if (data.settings?.some((setting) => setting.id === `${bannerKey}_enabled`)) return null;
+  if (data.settings?.some((setting) => setting.id === `${bannerKey}_enabled`)) return code;
   const text = match[2];
   if (text?.includes("{%")) return null;
 

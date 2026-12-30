@@ -15,6 +15,7 @@ export const cleanLiquid = (code) =>
     .replace(/{% # (?:forge \w+ \w+|endforge) %}/g, "")
     .replace(/<!-- liquidforge-base:(?:start|end) -->/g, "")
     .replace(/<!-- liquidforge-base:removed -->/g, "")
+    .replace(/<!-- liquidforge-added-section:[\w-]+:(?:start|end) -->/g, "")
     .replace(/\sdata-lf-section-settings\b/g, "")
     .replace(/\sdata-lf-section-(?:key|item)="[^"]*"/g, "");
 
@@ -25,13 +26,14 @@ const sectionMarkers = {
   "banner-below": /\{% # forge banner section_banner_below %\}[\s\S]*?\{% # endforge %\}/,
 };
 
-export function removeSectionMarkup(code, key) {
-  const marker = sectionMarkers[key];
-  if (!marker) return code;
-  return code.replace(marker, key === "base" ? "<!-- liquidforge-base:removed -->" : "");
+function addedSectionMarker(key) {
+  if (!/^lf_s_[a-z]+_\d+$/.test(key)) return null;
+  return new RegExp(
+    `<!-- liquidforge-added-section:${key}:start -->[\\s\\S]*?<!-- liquidforge-added-section:${key}:end -->`,
+  );
 }
 
-export function reorderSectionMarkup(code, order) {
+function sectionChunks(code) {
   const chunks = new Map();
   const ranges = [];
   for (const [key, marker] of Object.entries(sectionMarkers)) {
@@ -40,6 +42,23 @@ export function reorderSectionMarkup(code, order) {
     chunks.set(key, match[0]);
     ranges.push({ start: match.index, end: match.index + match[0].length });
   }
+  const addedMarker = /<!-- liquidforge-added-section:([\w-]+):start -->[\s\S]*?<!-- liquidforge-added-section:\1:end -->/g;
+  for (const match of code.matchAll(addedMarker)) {
+    const key = match[1];
+    chunks.set(key, match[0]);
+    ranges.push({ start: match.index, end: match.index + match[0].length });
+  }
+  return { chunks, ranges };
+}
+
+export function removeSectionMarkup(code, key) {
+  const marker = sectionMarkers[key] || addedSectionMarker(key);
+  if (!marker) return code;
+  return code.replace(marker, key === "base" ? "<!-- liquidforge-base:removed -->" : "");
+}
+
+export function reorderSectionMarkup(code, order) {
+  const { chunks, ranges } = sectionChunks(code);
   if (ranges.length < 2) return code;
   ranges.sort((a, b) => a.start - b.start);
   const first = ranges[0].start;

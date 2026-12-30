@@ -1,12 +1,14 @@
 import { About, SiteFooter } from "./About";
 import Home from "./Home";
 import Preview from "./Preview";
+import MultiPreview from "./MultiPreview";
 import { generateLocal } from "./generate.js";
 import { htmlError } from "./html";
 import { cleanLiquid } from "./markers";
 import { Images, useImageLibrary } from "./ImagePicker";
 import { validate } from "./validate";
 import { interpretCommand } from "./commandInterpret";
+import { createZip } from "./zip";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
@@ -36,6 +38,8 @@ import {
   ChevronDown,
   ChevronRight,
   Search,
+  Plus,
+  Archive,
 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-markup-templating";
@@ -303,9 +307,15 @@ function App() {
   const changeInput = useRef(null);
   const library = useImageLibrary();
   const [form, set] = useState(blank);
+  const [sections, setSections] = useState([
+    { id: "section-1", form: blank, code: "" },
+  ]);
+  const [activeSectionId, setActiveSectionId] = useState("section-1");
+  const sectionCounter = useRef(1);
   const [tab, T] = useState("html");
   const [editorExpanded, setEditorExpanded] = useState(false);
   const [view, setView] = useState("liquid");
+  const [viewAllSections, setViewAllSections] = useState(false);
   const [code, C] = useState("");
   const [busy, B] = useState(false);
   const [error, E] = useState("");
@@ -336,6 +346,18 @@ function App() {
   }, [dark]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    setSections((current) =>
+      current.map((section) =>
+        section.id === activeSectionId
+          ? section.form === form && section.code === code
+            ? section
+            : { ...section, form, code }
+          : section,
+      ),
+    );
+  }, [activeSectionId, form, code]);
 
   useEffect(() => {
     if (!editorExpanded) return;
@@ -478,10 +500,110 @@ function App() {
     wasBusy.current = busy;
   }, [code, busy]);
 
-  function reset(data, msg) {
+  function buildAnotherSection() {
+    const id = `section-${++sectionCounter.current}`;
+    setSections((current) => [
+      ...current.map((section) =>
+        section.id === activeSectionId ? { ...section, form, code } : section,
+      ),
+      { id, form: blank, code: "" },
+    ]);
+    setActiveSectionId(id);
+    set(blank);
+    T("html");
+    C("");
+    E("");
+    F("");
+    setView("liquid");
+    setViewAllSections(false);
+    setEditorExpanded(false);
+    setCleared({});
+    attempt(false);
+    previousHtmlValid.current = false;
+  }
+
+  function openWorkspaceSection(id) {
+    if (id === activeSectionId) return;
+    const target = sections.find((section) => section.id === id);
+    if (!target) return;
+    setActiveSectionId(id);
+    set(target.form || blank);
+    C(target.code || "");
+    E("");
+    F("");
+    T("html");
+    setView("liquid");
+    setViewAllSections(false);
+    setCleared({});
+    attempt(false);
+    previousHtmlValid.current = !!target.form?.html?.trim() && !htmlError(target.form.html);
+  }
+
+  function removeWorkspaceSection(id) {
+    if (sections.length < 2) return;
+    const index = sections.findIndex((section) => section.id === id);
+    if (index < 0) return;
+    const remaining = sections.filter((section) => section.id !== id);
+    setSections(remaining);
+    if (id === activeSectionId) {
+      const target = remaining[Math.min(index, remaining.length - 1)];
+      setActiveSectionId(target.id);
+      set(target.form || blank);
+      C(target.code || "");
+      E("");
+      F("");
+      T("html");
+      setView("liquid");
+      setViewAllSections(false);
+      setCleared({});
+      attempt(false);
+      previousHtmlValid.current = !!target.form?.html?.trim() && !htmlError(target.form.html);
+    }
+  }
+
+  function downloadAllSections() {
+    const currentSections = sections.map((section) =>
+      section.id === activeSectionId ? { ...section, form, code } : section,
+    );
+    const ready = currentSections.filter((section) => section.code.trim());
+    if (ready.length < 2 || busy) return;
+    const invalid = ready.find((section) => validate(section.code).errors.length);
+    if (invalid) {
+      E(`Fix the schema in “${invalid.form.name || "Untitled section"}” before downloading all sections.`);
+      return;
+    }
+
+    const used = new Set();
+    const files = ready.map((section, index) => {
+      const base = (section.form.name || `section-${index + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || `section-${index + 1}`;
+      let filename = `${base}.liquid`;
+      let suffix = 2;
+      while (used.has(filename)) filename = `${base}-${suffix++}.liquid`;
+      used.add(filename);
+      return { name: filename, content: cleanLiquid(section.code) };
+    });
+    const url = URL.createObjectURL(createZip(files));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "liquidforge-sections.zip";
+    anchor.click();
+    notify(`Downloaded ${files.length} Shopify sections`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function reset(data, msg, clearWorkspace = false) {
     library.clear();
     setCleared({});
     attempt(false);
+    setViewAllSections(false);
+    if (clearWorkspace) {
+      const id = `section-${++sectionCounter.current}`;
+      setSections([{ id, form: data, code: "" }]);
+      setActiveSectionId(id);
+    }
     previousHtmlValid.current = !!data.html.trim() && !htmlError(data.html);
     if (previousHtmlValid.current) {
       setGenerateHintKey((current) => current + 1);
@@ -498,36 +620,86 @@ function App() {
 
   async function run(edit = false) {
     attempt(true);
-    if (!form.html.trim() || problem) {
+    if (!edit && (!form.html.trim() || problem)) {
       T("html");
       return E("");
     }
+
+    let targetSection = null;
+    let instruction = change;
+    if (edit) {
+      for (const section of [...sections].sort(
+        (a, b) => (b.form?.name?.length || 0) - (a.form?.name?.length || 0),
+      )) {
+        const name = section.form?.name?.trim();
+        if (!name) continue;
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const targetPattern = new RegExp(
+          `^\\s*(?:(?:for|in|on)\\s+)?(?:"${escaped}"|'${escaped}'|${escaped})\\s*:\\s*(.+)$`,
+          "i",
+        );
+        const match = instruction.trim().match(targetPattern);
+        if (match) {
+          targetSection = section;
+          instruction = match[1];
+          break;
+        }
+      }
+    }
+    const targetForm = targetSection?.id === activeSectionId ? form : targetSection?.form || form;
+    const targetCode = targetSection?.id === activeSectionId ? code : targetSection?.code || code;
+    if (edit && (!targetCode || !targetForm.html.trim() || htmlError(targetForm.html))) {
+      E(targetSection
+        ? `Generate “${targetForm.name || "this section"}” before requesting changes.`
+        : "Generate a section before requesting changes.");
+      return;
+    }
+
     B(true);
     E("");
     if (schema) setView("liquid");
-    C("");
+    if (!edit || !targetSection || targetSection.id === activeSectionId) C("");
     let result = "";
     try {
       await generateLocal(
-        { ...form, ...(edit ? { previous: code, change } : {}) },
+        {
+          ...(edit ? targetForm : form),
+          ...(edit ? { previous: targetCode, change: instruction } : {}),
+        },
         (event) => {
           if (event.notice) E(event.notice);
           if (event.text) {
             result += event.text;
-            C(result);
+            if (!targetSection || targetSection.id === activeSectionId)
+              C(result);
           }
         },
       );
       if (!result.trim()) throw Error("Empty conversion result. Try again.");
-      C(
+      const complete =
         result
           .trim()
           .replace(/^```[^\n]*\n/, "")
           .replace(/```$/, "")
-          .trim(),
-      );
+          .trim();
+      C(complete);
+      if (edit && targetSection) {
+        setSections((current) =>
+          current.map((section) =>
+            section.id === targetSection.id
+              ? { ...section, form: targetForm, code: complete }
+              : section,
+          ),
+        );
+        if (targetSection.id !== activeSectionId) {
+          setActiveSectionId(targetSection.id);
+          set(targetForm);
+        }
+      }
       F("");
-      if (edit) notify("Changes applied");
+      if (edit) notify(targetSection && targetSection.id !== activeSectionId
+        ? `Updated ${targetForm.name || "section"}`
+        : "Changes applied");
       else if (
         matchMedia("(max-width: 980px)").matches &&
         location.pathname.startsWith("/generator")
@@ -535,7 +707,8 @@ function App() {
         requestAnimationFrame(() => jumpTo(resultCard));
       }
     } catch (e) {
-      C(code);
+      if (!edit || !targetSection || targetSection.id === activeSectionId)
+        C(code);
       E(e.message + (code ? " Previous output restored." : ""));
     } finally {
       B(false);
@@ -597,6 +770,15 @@ function App() {
         ? "error"
         : "valid"
       : "idle";
+
+  const workspaceSections = useMemo(
+    () =>
+      sections.map((section) =>
+        section.id === activeSectionId ? { ...section, form, code } : section,
+      ),
+    [sections, activeSectionId, form, code],
+  );
+  const generatedSectionCount = workspaceSections.filter((section) => section.code).length;
 
   return (
     <Images.Provider value={library}>
@@ -746,10 +928,19 @@ function App() {
               <button
                 className="btn-secondary"
                 disabled={busy}
-                onClick={() => reset(blank, "Workspace cleared")}
+                onClick={() => reset(blank, "Workspace cleared", true)}
               >
                 <RotateCcw size={15} />
                 Reset
+              </button>
+              <button
+                type="button"
+                className="build-another-section"
+                disabled={busy}
+                onClick={buildAnotherSection}
+              >
+                <Plus size={15} />
+                Build another section
               </button>
               <button
                 disabled={busy}
@@ -761,6 +952,74 @@ function App() {
               </button>
             </div>
           </section>
+
+          {(sections.length > 1 || generatedSectionCount > 0) && (
+            <nav className="section-workspace" aria-label="Separate Shopify sections">
+              <div className="section-workspace-list">
+                {workspaceSections.map((section, index) => {
+                  const name = section.form.name.trim() || `Section ${index + 1}`;
+                  const active = section.id === activeSectionId;
+                  return (
+                    <div
+                      className="section-workspace-item"
+                      data-active={active}
+                      key={section.id}
+                    >
+                      <button
+                        type="button"
+                        className="section-workspace-select"
+                        aria-pressed={active}
+                        disabled={busy}
+                        onClick={() => openWorkspaceSection(section.id)}
+                      >
+                        <span>{index + 1}</span>
+                        <strong>{name}</strong>
+                        <small>{section.code ? "Ready" : "Draft"}</small>
+                      </button>
+                      {sections.length > 1 && (
+                        <button
+                          type="button"
+                          className="section-workspace-remove"
+                          aria-label={`Remove ${name} from workspace`}
+                          title="Remove section"
+                          disabled={busy}
+                          onClick={() => removeWorkspaceSection(section.id)}
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="section-workspace-actions">
+                {generatedSectionCount > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className={"workspace-action" + (viewAllSections && view === "preview" ? " is-active" : "")}
+                      disabled={busy}
+                      onClick={() => {
+                        openSettings.current = false;
+                        setViewAllSections(true);
+                        setView("preview");
+                      }}
+                    >
+                      <Eye size={14} /> All previews
+                    </button>
+                    <button
+                      type="button"
+                      className="workspace-action"
+                      disabled={busy}
+                      onClick={downloadAllSections}
+                    >
+                      <Archive size={14} /> Download all (.zip)
+                    </button>
+                  </>
+                )}
+              </div>
+            </nav>
+          )}
 
           {error && (
             <aside className="gen-alert" role="alert">
@@ -954,7 +1213,7 @@ function App() {
                   key={generateHintKey}
                   className={"generate" + (form.html.trim() && !problem && !busy ? " generate-hint" : "")}
                   disabled={busy}
-                  onClick={run}
+                  onClick={() => run()}
                 >
                   {busy ? (
                     <>
@@ -1019,6 +1278,7 @@ function App() {
                     className={view === "preview" ? "active" : ""}
                     onClick={() => {
                       openSettings.current = false;
+                      setViewAllSections(false);
                       setView("preview");
                     }}
                   >
@@ -1031,6 +1291,7 @@ function App() {
                       disabled={!report.editable}
                       onClick={() => {
                         openSettings.current = true;
+                        setViewAllSections(false);
                         setView("preview");
                       }}
                     >
@@ -1064,16 +1325,20 @@ function App() {
                 )}
 
                 {view === "preview" ? (
-                  <Preview
-                    startEditing={openSettings.current}
-                    code={busy ? "" : code}
-                    schema={report.schema}
-                    update={C}
-                    download={download}
-                    valid={report.editable}
-                    errors={report.errors}
-                    busy={busy}
-                  />
+                  viewAllSections ? (
+                    <MultiPreview sections={workspaceSections} />
+                  ) : (
+                    <Preview
+                      startEditing={openSettings.current}
+                      code={busy ? "" : code}
+                      schema={report.schema}
+                      update={C}
+                      download={download}
+                      valid={report.editable}
+                      errors={report.errors}
+                      busy={busy}
+                    />
+                  )
                 ) : code ? (
                   <>
                     <div className="code-pane-wrap">
@@ -1147,7 +1412,7 @@ function App() {
               )}
 
               <div className="change-area">
-                {change.trim() && code && <div className="command-interpret" aria-live="polite"><span>Command preview</span><p>{interpretCommand(change)}</p></div>}
+                {change.trim() && code && <div className="command-interpret" aria-live="polite"><span>Command preview</span><p>{interpretCommand(change, code)}</p></div>}
                 <div className="note-tools change-tools">
                   <label htmlFor="change-request">Request changes</label>
                   <CommandExamples
@@ -1170,7 +1435,9 @@ function App() {
                     disabled={!code || busy}
                     ref={changeInput}
                     id="change-request"
-                    placeholder="Describe your changes..."
+                    placeholder={generatedSectionCount > 1
+                      ? 'Describe changes, or start with “Section name: …”'
+                      : "Describe your changes..."}
                     value={change}
                     onChange={(e) => F(e.target.value)}
                   />

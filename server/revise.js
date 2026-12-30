@@ -3,7 +3,7 @@ import { addComponent, polite } from "./commands.js";
 import { bannerEdit } from "./banner.js";
 import { addControls, controlStyles, devices, sides } from "./controls.js";
 import { validate } from "../src/validate.js";
-import { root, color } from "./styles.js";
+import { root, color, mergeStyleTags } from "./styles.js";
 
 // Keep local edits narrow so unsupported requests never overwrite previous work.
 function simpleEdit(code, request) {
@@ -233,8 +233,10 @@ export function revise(code, request) {
       /^(?:add|insert|create|place|put|include|append|prepend|make)\s/i.test(
         polite(command),
       );
+    const previous = code;
     code = singleEdit(code, command);
     if (!code) return null;
+    if (code !== previous) code = mergeStyleTags(code);
   }
   return code;
 }

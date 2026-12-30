@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-function previewDocument(html, files) {
+export function previewDocument(html, files) {
   const template = document.createElement("template");
   template.innerHTML = html;
   template.content
@@ -36,12 +36,12 @@ function previewDocument(html, files) {
         .forEach((source) => source.remove());
     }
   }
-  const baseRegion = template.content.querySelector('[data-lf-section-key="base"]');
-  const fallbackBase = baseRegion ? "" : ' data-lf-section-key="base"';
+  const sectionRegions = template.content.querySelector("[data-lf-section-settings]");
+  const fallbackBase = sectionRegions ? "" : ' data-lf-section-key="base"';
   return `<!doctype html><html><head><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data: blob:; base-uri 'none'; form-action 'none'">
  <meta name="referrer" content="no-referrer">
- <style>body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#20202a}*,*::before,*::after{box-sizing:border-box}img{max-width:100%;height:auto}a{color:#5042c0;text-decoration:underline}</style>
+ <style>html{scrollbar-width:thin;scrollbar-color:#b49aff transparent}*{scrollbar-width:thin;scrollbar-color:#b49aff transparent}*::-webkit-scrollbar{width:6px;height:6px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{border-radius:999px;background:#b49aff}*::-webkit-scrollbar-thumb:hover{background:#9d7ced}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#20202a}*,*::before,*::after{box-sizing:border-box}img{max-width:100%;height:auto}a{color:#5042c0;text-decoration:underline}</style>
  </head><body><div id="shopify-section-preview" class="shopify-section"${fallbackBase}>${template.innerHTML}</div><style>
  [data-lf-block], [data-lf-block] * { cursor:pointer!important }
  [data-lf-block]:hover,[data-lf-block]:focus-visible { outline:2px dashed #7953ed!important; outline-offset:-2px!important }
@@ -142,17 +142,6 @@ export default function Preview({
           }
           if (!["Enter", " "].includes(event.key)) return;
         }
-        const slideItem = event.target.closest?.("[data-lf-section-item]");
-        if (slideItem) {
-          event.preventDefault();
-          select(`slide:${slideItem.dataset.lfSectionItem}`);
-          edit(true);
-          setExpanded(true);
-          panel.current
-            ?.querySelector(".lf-tree-child-name[aria-expanded=true]")
-            ?.scrollIntoView({ block: "nearest" });
-          return;
-        }
         const sectionSettings = event.target.closest?.("[data-lf-section-settings]");
         const el = event.target.closest?.("[data-lf-block]");
         if (sectionSettings && !el) {
@@ -199,19 +188,14 @@ export default function Preview({
         editing && typeof selection === "string" && selection.startsWith("section:")
           ? documentNode.querySelector('[data-lf-section-key="' + selection.slice("section:".length) + '"]')
           : null;
-      const activeSlide =
-        editing && typeof selection === "string" && selection.startsWith("slide:")
-          ? documentNode.querySelector('[data-lf-section-item="' + selection.slice("slide:".length) + '"]')
-          : null;
       documentNode
         .querySelectorAll("[data-lf-selected],[data-lf-section-selected]")
         .forEach((el) => {
           el.removeAttribute("data-lf-selected");
           el.removeAttribute("data-lf-section-selected");
         });
-      if (activeSection || activeSlide)
-        (activeSlide || activeSection).setAttribute("data-lf-section-selected", "");
-      const activeTarget = active || activeSlide || activeSection;
+      if (activeSection) activeSection.setAttribute("data-lf-section-selected", "");
+      const activeTarget = active || activeSection;
       if (!activeTarget) continue;
       if (active) active.setAttribute("data-lf-selected", "");
       if (active?.parentElement?.hasAttribute("data-slide-track"))
