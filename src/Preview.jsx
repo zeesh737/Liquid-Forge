@@ -88,6 +88,7 @@ export default function Preview({
   download,
   sectionName,
   sourceSelection,
+  settingsRequest,
 }) {
   const { files } = React.useContext(Images);
   const [history, setHistory] = useState([]);
@@ -129,9 +130,7 @@ export default function Preview({
     [expanded, setExpanded] = useState(startEditing);
   const [device, setDevice] = useState("desktop");
   const [customWidth, setCustomWidth] = useState(0);
-  const [darkPreview, setDarkPreview] = useState(false);
-  const [outlines, setOutlines] = useState(true);
-  const [interaction, setInteraction] = useState("none");
+  const [fullView, setFullView] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [inlineCompare, setInlineCompare] = useState(false);
   const compareFrames = useRef([]);
@@ -143,22 +142,13 @@ export default function Preview({
     stage = useRef();
 
   useEffect(() => setMobile(device === "mobile"), [device]);
-
   useEffect(() => {
-    documentNodes.forEach((documentNode) => {
-      const body = documentNode.body;
-      if (!body) return;
-      body.classList.toggle("lf-no-outlines", !outlines);
-      body.classList.toggle("lf-dark-preview", darkPreview);
-      body.classList.toggle("lf-mobile-menu", interaction === "menu");
-      body.dataset.lfInteraction = interaction;
-      body.style.background = darkPreview ? "#17131f" : "";
-      body.style.color = darkPreview ? "#f8f5ff" : "";
-      if (interaction === "hover") documentNode.querySelector("[data-lf-block]")?.classList.add("lf-simulated-hover");
-      else documentNode.querySelectorAll(".lf-simulated-hover").forEach((el) => el.classList.remove("lf-simulated-hover"));
-      if (interaction === "focus") documentNode.querySelector("[data-lf-block]")?.focus?.();
-    });
-  }, [documentNodes, outlines, darkPreview, interaction]);
+    if (startEditing || settingsRequest) {
+      edit(true);
+      setExpanded(true);
+      setFullView(false);
+    }
+  }, [startEditing, settingsRequest]);
 
   // The iframe allows DOM access by the editor, but never runs pasted scripts.
   useEffect(() => {
@@ -420,7 +410,7 @@ export default function Preview({
   }
 
   return (
-    <div ref={panel} className={"preview" + (expanded ? " expanded" : "")}>
+    <div ref={panel} className={"preview" + (expanded ? " expanded" : "") + (fullView ? " full-view" : "")}>
       <div className="preview-tools">
         <button
           className="compare-toggle"
@@ -437,30 +427,33 @@ export default function Preview({
             <Monitor size={14} />
             Desktop
           </button>
-          <button aria-pressed={device === "tablet"} onClick={() => { setDevice("tablet"); setCustomWidth(0); }}>
+          <button aria-pressed={device === "tablet"} onClick={() => { setDevice("tablet"); setCustomWidth(0); setFullView(false); }}>
             <Monitor size={14} />
             Tablet
           </button>
-          <button aria-pressed={device === "mobile"} onClick={() => { setDevice("mobile"); setCustomWidth(0); }}>
+          <button aria-pressed={device === "mobile"} onClick={() => { setDevice("mobile"); setCustomWidth(0); setFullView(false); }}>
             <Smartphone size={14} />
             Mobile
           </button>
         </div>
         <label className="preview-viewport-field"><span>Width</span><input type="number" min="320" max="1600" step="10" value={customWidth || width} onChange={(event) => { const next = Math.max(320, Math.min(1600, Number(event.target.value) || width)); setCustomWidth(next); setDevice(next <= 480 ? "mobile" : next <= 900 ? "tablet" : "desktop"); }} aria-label="Custom preview width" /></label>
-        <button className="preview-mode-toggle" type="button" aria-pressed={darkPreview} onClick={() => setDarkPreview((value) => !value)}>{darkPreview ? "Light" : "Dark"}</button>
-        <button className="preview-mode-toggle" type="button" aria-pressed={!outlines} onClick={() => setOutlines((value) => !value)}>{outlines ? "Outlines" : "Clean"}</button>
-        <select className="preview-interaction" value={interaction} onChange={(event) => setInteraction(event.target.value)} aria-label="Simulate interaction"><option value="none">Interact</option><option value="hover">Hover state</option><option value="focus">Focus state</option><option value="menu">Mobile menu</option></select>
         <small className="preview-dims">
           {expanded && inlineCompare ? "1280px + 390px" : `${width}px${Math.round(singleScale * 100) > 0 && singleScale < 1 ? ` · ${Math.round(singleScale * 100)}%` : ""}`}
         </small>
         <button
           className="lf-toggle"
-          title="Settings"
+          title={editing ? "Hide settings" : "Show settings"}
           aria-expanded={editing}
           disabled={!valid || busy || !schema}
           onClick={() => {
             select(null);
-            edit(!editing);
+            if (editing) {
+              edit(false);
+              setFullView(device === "desktop");
+            } else {
+              edit(true);
+              setFullView(false);
+            }
             setExpanded(true);
           }}
         >
@@ -536,9 +529,10 @@ export default function Preview({
                 title="Section preview"
                 srcDoc={result.doc}
                 style={{
-                  width,
-                  height: Math.max(120, Math.floor(bounds.height / singleScale)),
-                  transform: "translateX(-50%) scale(" + singleScale + ")",
+                  left: fullView && device === "desktop" ? "0" : "50%",
+                  width: fullView && device === "desktop" ? "100%" : width,
+                  height: fullView && device === "desktop" ? "100%" : Math.max(120, Math.floor(bounds.height / singleScale)),
+                  transform: fullView && device === "desktop" ? "none" : "translateX(-50%) scale(" + singleScale + ")",
                 }}
               />
             )

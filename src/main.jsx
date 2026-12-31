@@ -332,6 +332,7 @@ function App() {
   const [toast, setToast] = useState("");
   const toastTimer = useRef(null);
   const openSettings = useRef(false);
+  const [settingsRequest, setSettingsRequest] = useState(0);
   const previousHtmlValid = useRef(false);
   const [generateHintKey, setGenerateHintKey] = useState(0);
   const generateButton = useRef(null);
@@ -1461,20 +1462,20 @@ function App() {
                     <Eye />
                     Preview
                   </button>
-                  {view !== "preview" && (
-                    <button
-                      className="settings-shortcut"
-                      disabled={!report.editable}
-                      onClick={() => {
-                        openSettings.current = true;
-                        setViewAllSections(false);
-                        setView("preview");
-                      }}
-                    >
-                      <SlidersHorizontal />
-                      Settings
-                    </button>
-                  )}
+                  <button
+                    className="settings-shortcut"
+                    disabled={!report.editable}
+                    aria-pressed={view === "preview" && openSettings.current}
+                    onClick={() => {
+                      openSettings.current = true;
+                      setSettingsRequest((current) => current + 1);
+                      setViewAllSections(false);
+                      setView("preview");
+                    }}
+                  >
+                    <SlidersHorizontal />
+                    Settings
+                  </button>
                   <button
                     title="Copy"
                     aria-label="Copy code"
@@ -1516,6 +1517,7 @@ function App() {
                       busy={busy}
                       sectionName={form.name}
                       sourceSelection={sourceSelection}
+                      settingsRequest={settingsRequest}
                     />
                   )
                 ) : code ? (
