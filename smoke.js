@@ -49,6 +49,11 @@ try {
   await page.getByRole("link", { name: "Open generator", exact: true }).click();
   const click = (text) => page.getByText(text, { exact: true }).click();
   await page.locator("article").first().waitFor();
+  await page.waitForTimeout(450);
+  const onboarding = page.getByRole("dialog", { name: "LiquidForge quick start" });
+  if (await onboarding.isVisible().catch(() => false)) {
+    await onboarding.getByRole("button", { name: "Skip tour" }).click();
+  }
   await page.evaluate(() => document.fonts.ready);
   await click("Generate section");
   await page.getByRole("alert").waitFor();

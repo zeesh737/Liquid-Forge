@@ -43,6 +43,10 @@ import {
   Search,
   Plus,
   Archive,
+  History,
+  Star,
+  Keyboard,
+  CheckCircle2,
 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-markup-templating";
@@ -334,11 +338,27 @@ function App() {
   const scrollNudgeFrame = useRef(0);
   const help = useRef();
   const starterGallery = useRef();
+  const versionsDialog = useRef();
   const starterFormatRequest = useRef(0);
+  const [onboardingStep, setOnboardingStep] = useState(null);
+  const [versions, setVersions] = useState([]);
+  const [versionName, setVersionName] = useState("");
+  const [versionCompare, setVersionCompare] = useState(null);
+  const [editorSearch, setEditorSearch] = useState("");
+  const [editorReplace, setEditorReplace] = useState("");
+  const [starterQuery, setStarterQuery] = useState("");
+  const [starterCategory, setStarterCategory] = useState("All");
+  const [favoriteStarters, setFavoriteStarters] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("lf-favorite-starters") || "[]"); } catch { return []; }
+  });
+  const [recentStarters, setRecentStarters] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("lf-recent-starters") || "[]"); } catch { return []; }
+  });
   const [sourceSelection, setSourceSelection] = useState(null);
   const sourcePickId = useRef(0);
   const generatedHtml = useRef({});
   const lines = useRef();
+  const sourceInput = useRef();
   const outputPane = useRef();
 
   function notify(msg) {
@@ -347,11 +367,88 @@ function App() {
     toastTimer.current = setTimeout(() => setToast(""), 2100);
   }
 
+  function saveVersion(label, snapshotForm = form, snapshotCode = code) {
+    if (!snapshotCode?.trim() && !snapshotForm?.html?.trim()) return;
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setVersions((current) => [{
+      id,
+      label: label || "Automatic snapshot",
+      created: new Date().toISOString(),
+      form: structuredClone(snapshotForm),
+      code: snapshotCode || "",
+    }, ...current].slice(0, 30));
+  }
+
+  async function formatCurrentCode() {
+    if (!form[tab]?.trim()) return;
+    const formatted = await formatStarter({ ...blank, ...form });
+    updateField(tab, formatted[tab] || "");
+    notify(`${tab.toUpperCase()} formatted`);
+  }
+
+  function replaceCode(replaceAll = false) {
+    if (!editorSearch) return;
+    const source = form[tab] || "";
+    const next = replaceAll
+      ? source.split(editorSearch).join(editorReplace)
+      : source.replace(editorSearch, editorReplace);
+    if (next !== source) updateField(tab, next);
+  }
+
+  function goToLine(line) {
+    const target = sourceInput.current;
+    const number = Math.max(1, Number(line) || 1);
+    if (!target) return;
+    const linesBefore = (form[tab] || "").split("\n").slice(0, number - 1);
+    const position = Math.min((form[tab] || "").length, linesBefore.join("\n").length + (linesBefore.length ? 1 : 0));
+    target.focus();
+    target.setSelectionRange(position, position);
+    const lineHeight = 22;
+    target.scrollTop = Math.max(0, (number - 3) * lineHeight);
+  }
+
+  const starterItems = useMemo(() => {
+    const builtIn = { id: "store-benefits", name: "Store benefits", description: "Editable cards with icons, links and responsive settings.", icon: "✧", form: example, category: "Featured" };
+    return [builtIn, ...starters.map((starter) => ({
+      ...starter,
+      id: starter.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || starter.name,
+      category: /carousel|slider/i.test(starter.name) ? "Carousel" : /banner|hero|story/i.test(starter.name) ? "Layout" : /faq|quote/i.test(starter.name) ? "Content" : "Featured",
+    }))];
+  }, [example]);
+  const visibleStarters = useMemo(() => {
+    const query = starterQuery.trim().toLowerCase();
+    return starterItems.filter((starter) => {
+      const matchesQuery = !query || `${starter.name} ${starter.description}`.toLowerCase().includes(query);
+      const matchesCategory = starterCategory === "All" || (starterCategory === "Favorites" ? favoriteStarters.includes(starter.id) : starterCategory === "Recent" ? recentStarters.includes(starter.id) : starter.category === starterCategory);
+      return matchesQuery && matchesCategory;
+    }).sort((a, b) => recentStarters.indexOf(a.id) - recentStarters.indexOf(b.id));
+  }, [starterItems, starterQuery, starterCategory, favoriteStarters, recentStarters]);
+
+  function markStarterRecent(id) {
+    setRecentStarters((current) => [id, ...current.filter((item) => item !== id)].slice(0, 8));
+  }
+
   useEffect(() => {
     try {
       localStorage.setItem("lf-theme", dark ? "dark" : "light");
     } catch {}
   }, [dark]);
+
+  useEffect(() => {
+    try { localStorage.setItem("lf-favorite-starters", JSON.stringify(favoriteStarters)); } catch {}
+  }, [favoriteStarters]);
+  useEffect(() => {
+    try { localStorage.setItem("lf-recent-starters", JSON.stringify(recentStarters)); } catch {}
+  }, [recentStarters]);
+  useEffect(() => {
+    if (!generator) return;
+    try {
+      if (!localStorage.getItem("lf-onboarding-complete")) {
+        const timer = window.setTimeout(() => setOnboardingStep(0), 350);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {}
+  }, [generator]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -603,6 +700,7 @@ function App() {
   }
 
   function reset(data, msg, clearWorkspace = false) {
+    if (code || form.html) saveVersion("Before reset");
     setSourceSelection(null);
     if (clearWorkspace) generatedHtml.current = {};
     else delete generatedHtml.current[activeSectionId];
@@ -666,6 +764,9 @@ function App() {
         : "Generate a section before requesting changes.");
       return;
     }
+
+    if (edit) saveVersion(`Before: ${instruction.trim().slice(0, 48) || "change"}`, targetForm, targetCode);
+    else if (code) saveVersion("Before regeneration");
 
     B(true);
     E("");
@@ -929,12 +1030,39 @@ function App() {
         <dialog ref={starterGallery} className="starter-dialog" aria-label="Starter gallery" onClick={(event) => { if (event.target === starterGallery.current) starterGallery.current.close(); }}>
           <div className="starter-dialog-inner">
             <div className="starter-dialog-head"><div><span>START WITH A SECTION</span><h2>Choose a starting point</h2><p>Load editable HTML and CSS, then shape it in the generator.</p></div><button type="button" aria-label="Close starter gallery" onClick={() => starterGallery.current.close()}><X size={18}/></button></div>
+            <div className="starter-filters">
+              <label className="starter-search"><Search size={16}/><input value={starterQuery} onChange={(event) => setStarterQuery(event.target.value)} placeholder="Search starter templates" aria-label="Search starter templates" /></label>
+              {['All', 'Featured', 'Layout', 'Content', 'Carousel', 'Favorites', 'Recent'].map((category) => <button type="button" key={category} className={starterCategory === category ? 'active' : ''} onClick={() => setStarterCategory(category)}>{category}</button>)}
+            </div>
             <div className="starter-grid">
-              <button type="button" className="starter-card" onClick={() => { reset(example, "Store benefits example loaded"); starterGallery.current.close(); }}><span className="starter-card-art">✧</span><strong>Store benefits</strong><small>The familiar example with editable cards and icons.</small><span>Use example <ChevronRight size={14}/></span></button>
-              {starters.map((starter) => <button type="button" className="starter-card" key={starter.name} onClick={async () => { const request = ++starterFormatRequest.current; const formatted = await formatStarter(starter.form); if (request !== starterFormatRequest.current) return; reset(formatted, `${starter.name} example loaded`); starterGallery.current.close(); }}><span className="starter-card-art">{starter.icon}</span><strong>{starter.name}</strong><small>{starter.description}</small><span>Use example <ChevronRight size={14}/></span></button>)}
+              {visibleStarters.length ? visibleStarters.map((starter) => <div className="starter-card-wrap" key={starter.id}>
+                <button type="button" className="starter-card" onClick={async () => { markStarterRecent(starter.id); const request = ++starterFormatRequest.current; const formatted = starter.id === 'store-benefits' ? starter.form : await formatStarter(starter.form); if (request !== starterFormatRequest.current) return; reset(formatted, `${starter.name} example loaded`); starterGallery.current.close(); }}><span className="starter-card-art">{starter.icon}</span><small className="starter-card-category">{starter.category}</small><strong>{starter.name}</strong><small>{starter.description}</small><span>Use example <ChevronRight size={14}/></span></button>
+                <button type="button" className={favoriteStarters.includes(starter.id) ? 'starter-favorite active' : 'starter-favorite'} aria-label={`${favoriteStarters.includes(starter.id) ? 'Remove' : 'Add'} ${starter.name} favorite`} onClick={() => setFavoriteStarters((current) => current.includes(starter.id) ? current.filter((item) => item !== starter.id) : [...current, starter.id])}><Star size={15} fill={favoriteStarters.includes(starter.id) ? 'currentColor' : 'none'} /></button>
+              </div>) : <p className="starter-empty">No templates match that search.</p>}
             </div>
           </div>
         </dialog>
+
+        <dialog ref={versionsDialog} className="versions-dialog" aria-label="Version history">
+          <div className="versions-dialog-inner">
+            <div className="starter-dialog-head"><div><span>WORKSPACE HISTORY</span><h2>Version history</h2><p>Restore any automatic snapshot. Restoring creates a new snapshot first.</p></div><button type="button" aria-label="Close version history" onClick={() => versionsDialog.current.close()}><X size={18}/></button></div>
+            <div className="version-create"><input value={versionName} onChange={(event) => setVersionName(event.target.value)} placeholder="Name this snapshot (optional)" aria-label="Version name" /><button type="button" onClick={() => { saveVersion(versionName.trim() || "Named snapshot"); setVersionName(""); notify("Snapshot saved"); }}>Save snapshot</button></div>
+            <div className="version-list">
+              {versionCompare && <div className="version-compare" role="status"><strong>Compare with current</strong><span>Name: {versionCompare.form?.name || 'Untitled'} → {form.name || 'Untitled'}</span><span>Liquid: {versionCompare.code.split("\n").length} lines → {code.split("\n").length || 0} lines</span><button type="button" onClick={() => setVersionCompare(null)}>Close comparison</button></div>}
+              {versions.length ? versions.map((version) => <div className="version-row" key={version.id}><div><strong>{version.label}</strong><small>{new Date(version.created).toLocaleString()} · {version.form?.name || 'Untitled section'}</small></div><div className="version-actions"><button type="button" onClick={() => setVersionCompare(version)}>Compare</button><button type="button" onClick={() => { saveVersion('Before restore'); set(version.form); C(version.code); setView('liquid'); versionsDialog.current.close(); notify('Version restored'); }}>Restore</button></div></div>) : <p className="starter-empty">Snapshots appear after generation and commands.</p>}
+            </div>
+          </div>
+        </dialog>
+
+        {onboardingStep !== null && <div className="onboarding-overlay" role="dialog" aria-modal="true" aria-label="LiquidForge quick start">
+          <div className="onboarding-card">
+            <span className="onboarding-kicker">QUICK START · {onboardingStep + 1}/4</span>
+            <div className="onboarding-progress"><i style={{ width: `${((onboardingStep + 1) / 4) * 100}%` }} /></div>
+            <h2>{['Paste your HTML', 'Generate the Shopify section', 'Preview and refine', 'Download your Liquid'][onboardingStep]}</h2>
+            <p>{['Start with a section element, then optionally add CSS, JavaScript and notes.', 'LiquidForge turns your markup into editable Shopify settings and blocks.', 'Switch between desktop, tablet and mobile, then edit settings directly in the preview.', 'Validate the schema and download a theme-ready .liquid file.'][onboardingStep]}</p>
+            <div className="onboarding-actions"><button type="button" className="btn-secondary" onClick={() => { localStorage.setItem('lf-onboarding-complete', '1'); setOnboardingStep(null); }}>Skip tour</button><div><button type="button" className="outline" disabled={!onboardingStep} onClick={() => setOnboardingStep((step) => step - 1)}>Back</button><button type="button" className="generate" onClick={() => onboardingStep === 3 ? (localStorage.setItem('lf-onboarding-complete', '1'), setOnboardingStep(null)) : setOnboardingStep((step) => step + 1)}>{onboardingStep === 3 ? 'Start building' : 'Next'} <ChevronRight size={15}/></button></div></div>
+          </div>
+        </div>}
 
         {!about && !generator && <Home />}
         {about && <About />}
@@ -1152,6 +1280,15 @@ function App() {
                       {editorExpanded ? <Minimize size={15} /> : <Maximize size={15} />}
                     </button>
                   </div>
+                  <div className="editor-tools" aria-label="Code editor tools">
+                    <label><Search size={14} /><input value={editorSearch} onChange={(event) => setEditorSearch(event.target.value)} placeholder="Find" aria-label="Find in code" /></label>
+                    <label><input value={editorReplace} onChange={(event) => setEditorReplace(event.target.value)} placeholder="Replace" aria-label="Replace with" /></label>
+                    <button type="button" disabled={!editorSearch} onClick={() => replaceCode(false)}>Replace</button>
+                    <button type="button" disabled={!editorSearch} onClick={() => replaceCode(true)}>All</button>
+                    <label className="goto-line"><span>Line</span><input type="number" min="1" placeholder="1" aria-label="Go to line" onKeyDown={(event) => { if (event.key === 'Enter') goToLine(event.currentTarget.value); }} /></label>
+                    <button type="button" onClick={formatCurrentCode} disabled={!form[tab]?.trim() || busy}>Format</button>
+                    {editorSearch && <small>{(form[tab].split(editorSearch).length - 1)} match{form[tab].split(editorSearch).length - 1 === 1 ? '' : 'es'}</small>}
+                  </div>
                   <div className="source">
                     <div ref={lines} aria-hidden="true">
                       {Array.from(
@@ -1162,6 +1299,7 @@ function App() {
                       )}
                     </div>
                     <textarea
+                      ref={sourceInput}
                       key={tab}
                       aria-label={tab}
                       aria-invalid={tab === "html" && !!htmlIssue}
@@ -1202,6 +1340,7 @@ function App() {
                       {inputLineCount === 1 ? "line" : "lines"} ·{" "}
                       {form[tab].length} chars
                     </span>
+                    {tab === "html" && htmlIssue && <strong className="editor-error-marker">● {htmlIssue.match(/line\s+(\d+)/i)?.[1] ? `Line ${htmlIssue.match(/line\s+(\d+)/i)[1]}` : "HTML error"}</strong>}
                     <span className="editor-kbd-hint">
                       <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate
                     </span>
@@ -1344,6 +1483,7 @@ function App() {
                   >
                     {copied ? <Check /> : <Copy />}
                   </button>
+                  <button className="history-shortcut" disabled={!versions.length} onClick={() => versionsDialog.current.showModal()} title={versions.length ? `Version history (${versions.length})` : "Version history will appear after your first snapshot"} aria-label="Version history"><History size={14} /></button>
                   <button
                     title="Download .liquid"
                     aria-label="Download .liquid"
